@@ -354,6 +354,34 @@ ul.alerts li:hover { background: var(--hover); } ul.alerts .chip { justify-conte
 td.t-pos { color: var(--pos); } td.t-att { color: var(--att); } td.t-neg { color: var(--neg); }
 .pfw { display: contents; } .pfw select, .pfw input { width: 100%; }
 @keyframes flash { from { background: var(--pos-bg); } to { background: var(--surface); } } .flash { animation: flash 1.2s ease-out; }
+
+/* ===== Revisão de UX ===== */
+/* Indicadores: os cards são claros nos dois temas, então usam sempre as cores de status do tema claro (contraste legível) */
+.kpi { --pos: #1a7f37; --att: #8a5a00; --neg: #c62828; color: #000; }
+/* rampa de cinzas em ordem, do mais claro ao mais escuro, nas telas sem grupos */
+.kpi:nth-child(1) { background: var(--gray-050); } .kpi:nth-child(2) { background: #e1e1e1; } .kpi:nth-child(3) { background: var(--gray-100); }
+.kpi:nth-child(4) { background: var(--gray-150); } .kpi:nth-child(5) { background: var(--gray-200); } .kpi:nth-child(6) { background: var(--gray-250); }
+.kpi:nth-child(n) { color: #000; }
+/* página do projeto: um tom por grupo (contrato · ano · projeção), não por posição */
+.kpi.k-ctr { background: var(--gray-050); } .kpi.k-ano { background: var(--gray-150); } .kpi.k-prj { background: var(--gray-250); }
+/* rótulo com altura de duas linhas: os valores ficam alinhados mesmo quando um rótulo quebra */
+.kpi .l { min-height: 2.7em; align-items: flex-start; } .kpi .l::before { margin-top: 2px; } .kpi .v { margin-top: 4px; }
+/* Foco do teclado: branco no menu escuro; dentro do elemento quando o canto cortado (clip-path) esconderia o contorno de fora */
+.side :focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+.btn.pri:focus-visible, .nav.on:focus-visible, .mchip:focus-visible, .chip:focus-visible, .badge:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+/* Tabela Time e alocação: papel e senioridade em uma linha; ações fixas à direita; "⋯" com as ações menos usadas */
+td.nw { white-space: nowrap; }
+table.team th, table.team td { padding-left: 6px; padding-right: 6px; } /* 13 colunas cabem em 1366 px sem rolagem */
+th.act, td.act { position: sticky; right: 0; z-index: 1; background: var(--surface); white-space: nowrap; text-align: right; }
+tr.tot td.act { background: var(--surface); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+details.rowmenu { display: inline-block; position: relative; vertical-align: middle; }
+details.rowmenu > summary { list-style: none; cursor: pointer; font: 700 15px/1 var(--mono); padding: 3px 8px 6px; border: 1px solid transparent; }
+details.rowmenu > summary::-webkit-details-marker { display: none; }
+details.rowmenu > summary:hover, details.rowmenu[open] > summary { border-color: var(--ink); }
+details.rowmenu .rm { position: absolute; right: calc(100% + 4px); top: 50%; transform: translateY(-50%); display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--ink); z-index: 3; }
+details.rowmenu .rm .btn.danger { color: var(--neg); border-color: var(--neg); }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
 </style>
 </head>
 <body>
@@ -1631,6 +1659,9 @@ function viewProject() {
     if (ea || eb) return ea && eb ? byDefault(a, b) : ea ? 1 : -1; // vazios sempre no fim
     return (cmpVal(va, vb) * ts.dir) || byDefault(a, b);
   });
+  const noRS = v => String(v).replace(/^R\$\s?/, ''); // R$/h e Custo/h: o cabeçalho já diz que é em reais
+  const showIst = new Set(tr.map(r => String(r.a.fields['iStudio'] || '').trim())).size > 1; // com um só iStudio, ele vai para o subtítulo
+  const istLabel = !showIst && tr.length ? String(tr[0].a.fields['iStudio'] || '').trim() : '';
   const sth = (k, label, n) => `<th class="sort${n ? ' n' : ''}${ts.k === k ? ' on' : ''}" data-act="teamSort" data-k="${k}" title="Ordenar por ${esc(label)}" aria-sort="${ts.k === k ? (ts.dir > 0 ? 'ascending' : 'descending') : 'none'}">${esc(label)}${ts.k === k ? (ts.dir > 0 ? ' ↑' : ' ↓') : ''}</th>`;
   const tt = tr.reduce((t, r) => (t.h += +r.a.fields['Horas Executadas'] || 0, t.b += r.k.bruto, t.l += r.k.liq, t.c += r.k.custoTot, t.r += r.k.res, t), { h: 0, b: 0, l: 0, c: 0, r: 0 });
   const fin = months.map(mm => { const a = s.rows.filter(r => r.month === mm); const o = a.reduce((t, r) => (t.h += +r.a.fields['Horas Executadas'] || 0, t.b += r.k.bruto, t.i += r.k.imp, t.l += r.k.liq, t.c += r.k.custoTot, t.r += r.k.res, t), { h: 0, b: 0, i: 0, l: 0, c: 0, r: 0 }); o.n = new Set(a.filter(r => (+r.a.fields['Horas Executadas'] || 0) > 0).map(r => r.a.fields['Profissional'])).size; o.mm = mm; return o; });
@@ -1646,17 +1677,17 @@ function viewProject() {
     <span class="muted">${esc(p.client)}${cl && cl.sheet ? ' · aba ' + esc(cl.sheet) : ' · sem aba de billing'}</span></div></div>
     ${ed ? `<div class="row"><button class="btn" data-act="editProject" data-id="${p.id}">Editar projeto</button><button class="btn danger" data-act="delProject" data-id="${p.id}">Excluir</button></div>` : ''}</div>
   <div class="kpis">
-    <div class="kpi"><div class="l">Valor assinado${info('Soma do Valor Assinado de todos os contratos deste projeto (aba 2. Propostas), sem filtro de período.')}</div><div class="v">${s.assin ? brlC(s.assin) : '—'}</div><div class="s">${s.props.length} contrato(s)</div></div>
-    <div class="kpi"><div class="l">Consumido (bruto total)${info('Soma do valor bruto de todas as alocações do projeto, em todos os meses e anos.\nBruto = horas executadas × R$/h × fator.\nSaldo = valor assinado − consumido.')}</div><div class="v">${brlC(s.usado)}</div><div class="s">${s.assin ? 'Saldo ' + brlC(s.assin - s.usado) : 'sem valor assinado'}</div></div>
-    <div class="kpi"><div class="l">Líquido ${esc(S.f.year)}${info(`Soma do valor líquido das alocações com mês em ${S.f.year} (o ano do filtro).\nLíquido = bruto − impostos do ano de cada mês (${taxFonte()}); zero se o projeto for isento. A partir de 2027 o ratecard já inclui CBS/IBS, que também saem do bruto.\nResultado = líquido − custo, com custo = horas executadas × custo/h.`)}</div><div class="v">${brlC(s.liq)}</div><div class="s">Resultado ${brlC(s.res)}</div></div>
-    <div class="kpi"><div class="l">Margem bruta ${esc(S.f.year)}${info(`Resultado ÷ líquido das alocações de ${S.f.year}. É o mesmo número do "Subtotal ${S.f.year}" do Financeiro mensal; o "Total do projeto" soma todos os anos.\nFaixas: abaixo de 20% vermelho, de 20% a 28,9% amarelo, 29% ou mais verde.\nProf.: profissionais com horas executadas em ${mLabel(S.f.month)}.`)}</div><div class="v ${s.hasLiq ? mbCls(s.mb) : ''}">${s.hasLiq ? pct(s.mb) : '—'}</div><div class="s">${s.profs} prof. em ${mLabel(S.f.month)}</div></div>
-    <div class="kpi"><div class="l">Margem projetada${info(s.projNA ? `Projeto ${p.tipo}: o cliente paga só as horas consumidas, então o saldo do contrato não é faturado e não existe margem projetada (exibida como 0%). Acompanhe a margem bruta do ano e compare com a Margem DRP.` : `Margem no fim do contrato${s.end ? ' (' + fmtDate(s.end) + ')' : ''}, considerando que o valor assinado dos contratos CONFIRMADO/FECHADO é faturado inteiro.\nReceita = valor assinado${s.proj && s.proj.tax ? ' − impostos de ' + s.proj.anoFim + ' (ano de término)' : ''}${p.trib === 'Isento' ? ' (projeto isento: sem impostos)' : ''}.\nCusto = custo de todas as alocações do projeto, inclusive meses futuros já lançados.\nMargem = (receita − custo) ÷ receita.\nO saldo não consumido não tem custo e entra como resultado; consumo acima do assinado não é faturado e reduz a margem.`)}</div>
+    <div class="kpi k-ctr"><div class="l">Valor assinado${info('Soma do Valor Assinado de todos os contratos deste projeto (aba 2. Propostas), sem filtro de período.')}</div><div class="v">${s.assin ? brlC(s.assin) : '—'}</div><div class="s">${s.props.length} contrato(s)</div></div>
+    <div class="kpi k-ctr"><div class="l">Consumido${info('Soma do valor bruto de todas as alocações do projeto, em todos os meses e anos.\nBruto = horas executadas × R$/h × fator.\nSaldo = valor assinado − consumido.')}</div><div class="v">${brlC(s.usado)}</div><div class="s">${s.assin ? 'Saldo ' + brlC(s.assin - s.usado) : 'sem valor assinado'}</div></div>
+    <div class="kpi k-ano"><div class="l">Líquido ${esc(S.f.year)}${info(`Soma do valor líquido das alocações com mês em ${S.f.year} (o ano do filtro).\nLíquido = bruto − impostos do ano de cada mês (${taxFonte()}); zero se o projeto for isento. A partir de 2027 o ratecard já inclui CBS/IBS, que também saem do bruto.\nResultado = líquido − custo, com custo = horas executadas × custo/h.`)}</div><div class="v">${brlC(s.liq)}</div><div class="s">Resultado ${brlC(s.res)}</div></div>
+    <div class="kpi k-ano"><div class="l">Margem ${esc(S.f.year)}${info(`Margem bruta = resultado ÷ líquido das alocações de ${S.f.year}. É o mesmo número do "Subtotal ${S.f.year}" do Financeiro mensal; o "Total do projeto" soma todos os anos.\nFaixas: abaixo de 20% vermelho, de 20% a 28,9% amarelo, 29% ou mais verde.\nProf.: profissionais com horas executadas em ${mLabel(S.f.month)}.`)}</div><div class="v ${s.hasLiq ? mbCls(s.mb) : ''}">${s.hasLiq ? pct(s.mb) : '—'}</div><div class="s">${s.profs} prof. em ${mLabel(S.f.month)}</div></div>
+    <div class="kpi k-prj"><div class="l">Margem projetada${info(s.projNA ? `Projeto ${p.tipo}: o cliente paga só as horas consumidas, então o saldo do contrato não é faturado e não existe margem projetada (exibida como 0%). Acompanhe a margem bruta do ano e compare com a Margem DRP.` : `Margem no fim do contrato${s.end ? ' (' + fmtDate(s.end) + ')' : ''}, considerando que o valor assinado dos contratos CONFIRMADO/FECHADO é faturado inteiro.\nReceita = valor assinado${s.proj && s.proj.tax ? ' − impostos de ' + s.proj.anoFim + ' (ano de término)' : ''}${p.trib === 'Isento' ? ' (projeto isento: sem impostos)' : ''}.\nCusto = custo de todas as alocações do projeto, inclusive meses futuros já lançados.\nMargem = (receita − custo) ÷ receita.\nO saldo não consumido não tem custo e entra como resultado; consumo acima do assinado não é faturado e reduz a margem.`)}</div>
       <div class="v ${s.proj ? mbCls(s.proj.mb) : ''}">${s.projNA ? pct(0) : s.proj ? pct(s.proj.mb) : '—'}</div>
       <div class="s">${s.projNA ? `não se aplica a ${esc(p.tipo)}` : !s.proj ? 'sem contrato confirmado' : s.proj.saldo >= 0 ? `+ ${brlC(s.proj.saldoLiq)} de saldo não consumido` : `${brlC(-s.proj.saldo)} acima do assinado`}</div></div>
     ${(() => { // Margem DRP: meta informada à mão no projeto (Config, aba Projetos), comparada com a margem de referência do tipo
       const md = p.margemDrp; const ref = s.proj ? { v: s.proj.mb, l: 'projetada' } : s.hasLiq ? { v: s.mb, l: S.f.year } : null;
       const pp = md != null && ref ? (ref.v - md) * 100 : null;
-      return `<div class="kpi"><div class="l">Margem DRP${info(`Margem prevista no DRP do projeto, informada à mão em "Editar projeto" e gravada no Config (aba Projetos).\nA comparação usa ${projetaSaldo(p) ? 'a margem projetada (Escopo Fechado)' : `a margem bruta de ${S.f.year} (${p.tipo}: sem margem projetada)`}; positivo = acima do DRP.`)}</div>
+      return `<div class="kpi k-prj"><div class="l">Margem DRP${info(`Margem prevista no DRP do projeto, informada à mão em "Editar projeto" e gravada no Config (aba Projetos).\nA comparação usa ${projetaSaldo(p) ? 'a margem projetada (Escopo Fechado)' : `a margem bruta de ${S.f.year} (${p.tipo}: sem margem projetada)`}; positivo = acima do DRP.`)}</div>
         <div class="v">${md != null ? pct(md) : '—'}</div>
         <div class="s">${md == null ? 'não informada · edite o projeto' : pp == null ? 'sem margem para comparar' : `${pp >= 0 ? '+' : '−'}${Math.abs(pp).toFixed(1).replace('.', ',')} p.p. vs ${esc(ref.l)}`}</div></div>`; })()}</div>
   ${S.m.hasFunding && p.noProposal ? '<div class="note">Este projeto não tem contrato na aba 2. Propostas. Pela regra da planilha, a tributação vem do campo Funding do contrato; sem contrato, ele fica sempre <b>Tributado</b>.</div>' : ''}
@@ -1675,16 +1706,16 @@ function viewProject() {
       <tr class="tot proj"><td>Total projetado${s.end ? ' · fim ' + esc(fmtDate(s.end)) : ''}</td><td class="n"></td><td></td><td class="n">${brl(P.assin)}</td><td class="n">${brl(P.assin * P.tax)}</td><td class="n">${brl(P.receita)}</td><td class="n">${brl(P.custo)}</td><td class="n${cls(P.resultado)}">${brl(P.resultado)}</td><td class="n">${mbChip(P.mb, !!P.receita)}</td></tr>`; })() : ''}</tbody></table></div>
     ${s.proj && fin.length ? `<p class="muted" style="margin:8px 0 0;font-size:12px">Projeção: ${s.proj.n} contrato(s) Confirmado/Fechado somando ${brl(s.proj.assin)}, faturados inteiros no fim do projeto.${s.assin > s.proj.assin ? ` Contratos com outro status (${brl(s.assin - s.proj.assin)}) ficam fora da projeção.` : ''}</p>` : ''}
     ${s.projNA && fin.length ? `<p class="muted" style="margin:8px 0 0;font-size:12px">Projeto ${esc(p.tipo)}: sem linhas de projeção, porque o saldo do contrato não é faturado.</p>` : ''}</section>
-  <section class="card"><header><h2>Time e alocação</h2><p>Uma linha por profissional por mês (aba ${esc(cl && cl.sheet || '—')})</p><span class="spacer"></span>
+  <section class="card"><header><h2>Time e alocação</h2><p>Uma linha por profissional por mês (aba ${esc(cl && cl.sheet || '—')})${istLabel ? ' · iStudio ' + esc(istLabel) : ''}</p><span class="spacer"></span>
     ${edT && cl && cl.sheet ? `<button class="btn sm" data-act="adjProj" data-id="${p.id}">Ajustar horas</button><button class="btn sm" data-act="replicate" data-id="${p.id}">Replicar mês</button><button class="btn sm pri" data-act="newAlloc" data-id="${p.id}">+ Adicionar profissional</button>` : ''}</header>
     ${!cl || !cl.sheet ? `<div class="note">Este cliente ainda não tem aba de billing na planilha. ${ed && canAdmin() ? `<button class="btn sm" data-act="createSheet" data-id="${p.id}">Criar aba de billing para ${esc(p.client)}</button>` : ''}</div>` : `
     <div class="mchips" style="margin-bottom:10px"><button class="mchip${S.teamMonth === 'all' ? ' on' : ''}" data-act="tm" data-m="all">Todos os meses</button>${months.map(mm => `<button class="mchip${S.teamMonth === mm ? ' on' : ''}" data-act="tm" data-m="${mm}">${mLabel(mm)}</button>`).join('')}</div>
-    <div class="tbl-wrap"><table><thead><tr>${sth('month', 'Mês')}${sth('prof', 'Profissional')}${sth('papel', 'Papel')}${sth('sen', 'Senioridade')}${sth('ist', 'iStudio')}${sth('hp', 'H. prov.', 1)}${sth('he', 'H. exec.', 1)}${sth('rate', 'R$/h', 1)}${sth('cost', 'Custo/h', 1)}${sth('bruto', 'Bruto', 1)}${sth('liq', 'Líquido', 1)}${sth('res', 'Resultado', 1)}${sth('mb', 'MB', 1)}<th></th></tr></thead><tbody>
-    ${tr.map(r => { const F = r.a.fields; return `<tr><td>${mLabel(r.month)}</td><td>${esc(F['Profissional'])}${r.a.mult && r.a.mult !== 1 ? ` <span class="chip warn" title="Fator aplicado ao valor bruto">×${String(r.a.mult).replace('.', ',')}</span>` : ''}${r.a.brutoFixed != null ? ' <span class="chip warn" title="Valor bruto digitado na planilha">valor fixo</span>' : ''}</td><td>${esc(F['Papel'])}</td><td>${esc(F['Senioridade'])}</td><td>${esc(F['iStudio'])}</td>
-      <td class="n">${num(F['Horas Provisionadas'])}</td><td class="n">${num(F['Horas Executadas'])}</td><td class="n">${brl2(F['R$/H'])}</td><td class="n">${brl2(F['Custo Profissional'])}</td>
+    <div class="tbl-wrap"><table class="team"><thead><tr>${sth('month', 'Mês')}${sth('prof', 'Profissional')}${sth('papel', 'Papel')}${sth('sen', 'Senioridade')}${showIst ? sth('ist', 'iStudio') : ''}${sth('hp', 'H. prov.', 1)}${sth('he', 'H. exec.', 1)}${sth('rate', 'R$/h', 1)}${sth('cost', 'Custo/h', 1)}${sth('bruto', 'Bruto', 1)}${sth('liq', 'Líquido', 1)}${sth('res', 'Resultado', 1)}${sth('mb', 'MB', 1)}<th class="act"><span class="sr">Ações</span></th></tr></thead><tbody>
+    ${tr.map(r => { const F = r.a.fields; return `<tr><td>${mLabel(r.month)}</td><td>${esc(F['Profissional'])}${r.a.mult && r.a.mult !== 1 ? ` <span class="chip warn" title="Fator aplicado ao valor bruto">×${String(r.a.mult).replace('.', ',')}</span>` : ''}${r.a.brutoFixed != null ? ' <span class="chip warn" title="Valor bruto digitado na planilha">valor fixo</span>' : ''}</td><td class="nw">${esc(F['Papel'])}</td><td class="nw">${esc(F['Senioridade'])}</td>${showIst ? `<td class="nw">${esc(F['iStudio'])}</td>` : ''}
+      <td class="n">${num(F['Horas Provisionadas'])}</td><td class="n">${num(F['Horas Executadas'])}</td><td class="n">${noRS(brl2(F['R$/H']))}</td><td class="n">${noRS(brl2(F['Custo Profissional']))}</td>
       <td class="n">${brl(r.k.bruto)}</td><td class="n">${brl(r.k.liq)}</td><td class="n${cls(r.k.res)}">${brl(r.k.res)}</td><td class="n">${mbChip(r.k.mb, !!r.k.liq)}</td>
-      <td class="n">${edT ? `<button class="btn sm ghost" data-act="editAlloc" data-id="${r.a.id}">Editar</button><button class="btn sm ghost" data-act="dupAlloc" data-id="${r.a.id}" title="Copiar para o mês seguinte">+1 mês</button><button class="btn sm ghost danger" data-act="delAlloc" data-id="${r.a.id}">Excluir</button>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="14" class="empty">Nenhum profissional alocado</td></tr>'}
-    ${tr.length ? `<tr class="tot"><td colspan="6">Total (${tr.length} linhas)</td><td class="n">${num(tt.h)}</td><td></td><td></td><td class="n">${brl(tt.b)}</td><td class="n">${brl(tt.l)}</td><td class="n${cls(tt.r)}">${brl(tt.r)}</td><td class="n">${mbChip(tt.l ? tt.r / tt.l : 0, !!tt.l)}</td><td></td></tr>` : ''}
+      <td class="act">${edT ? `<button class="btn sm ghost" data-act="editAlloc" data-id="${r.a.id}">Editar</button><details class="rowmenu"><summary title="Mais ações" aria-label="Mais ações para ${esc(F['Profissional'])}">⋯</summary><div class="rm"><button class="btn sm" data-act="dupAlloc" data-id="${r.a.id}">Copiar para o mês seguinte</button><button class="btn sm danger" data-act="delAlloc" data-id="${r.a.id}">Excluir</button></div></details>` : ''}</td></tr>`; }).join('') || '<tr><td colspan="14" class="empty">Nenhum profissional alocado</td></tr>'}
+    ${tr.length ? `<tr class="tot"><td colspan="${showIst ? 6 : 5}">Total (${tr.length} linhas)</td><td class="n">${num(tt.h)}</td><td></td><td></td><td class="n">${brl(tt.b)}</td><td class="n">${brl(tt.l)}</td><td class="n${cls(tt.r)}">${brl(tt.r)}</td><td class="n">${mbChip(tt.l ? tt.r / tt.l : 0, !!tt.l)}</td><td class="act"></td></tr>` : ''}
     </tbody></table></div>`}</section>`;
 }
 const fmtDate = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v.split('-').reverse().join('/') : (v == null ? '' : String(v));
@@ -3436,6 +3467,10 @@ document.addEventListener('input', e => {
   if (el.dataset.bind === 'pf.q') { S.pf.q = el.value; const pos = el.selectionStart; render(); const n = document.querySelector('[data-bind="pf.q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
 });
 document.addEventListener('submit', e => { if (e.target.id === 'mform') { e.preventDefault(); submitModal(e.target); } });
+// menu "⋯" das linhas: fecha ao clicar fora, ao abrir outro ou com Esc
+const closeRowMenus = keep => document.querySelectorAll('details.rowmenu[open]').forEach(d => { if (d !== keep) d.removeAttribute('open'); });
+document.addEventListener('click', e => { closeRowMenus(e.target.closest && e.target.closest('details.rowmenu')); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRowMenus(null); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.modal && S.modal.kind !== 'who' && !S.modal.first) A.close();
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-act="adjToggle"]')) { e.preventDefault(); const k = e.target.dataset.k; A.adjToggle(e.target, e); setTimeout(() => { const n = [...document.querySelectorAll('tr[data-act="adjToggle"]')].find(x => x.dataset.k === k); if (n) n.focus(); }, 0); }
