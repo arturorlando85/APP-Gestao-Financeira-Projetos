@@ -45,13 +45,10 @@ body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font); fo
 h1, h2, h3 { margin: 0; text-wrap: balance; font-weight: 600; }
 h1 { font-size: 20px; } h2 { font-size: 15px; } h3 { font-size: 13px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .04em; }
 button, input, select, textarea { font: inherit; color: inherit; }
-a { color: var(--accent); }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .app { display: grid; grid-template-columns: 220px 1fr; min-height: 100%; }
 .side { background: var(--surface); border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; height: 100vh; }
 .brand { padding: 4px 8px 16px; } .brand b { display: block; font-size: 15px; } .brand span { color: var(--muted); font-size: 12px; }
 .nav { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink-2); width: 100%; }
-.nav:hover { background: var(--surface-2); color: var(--ink); } .nav.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .nav svg { width: 16px; height: 16px; flex: none; }
 .side .foot { margin-top: auto; font-size: 12px; color: var(--muted); padding: 8px; display: grid; gap: 6px; }
 .main { min-width: 0; display: flex; flex-direction: column; }
@@ -60,12 +57,8 @@ a { color: var(--accent); }
 .spacer { flex: 1; }
 .content { padding: 20px 24px 48px; display: grid; gap: 20px; }
 .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-weight: 500; white-space: nowrap; }
-.btn:hover { border-color: var(--muted); } .btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.btn.pri:hover { filter: brightness(1.08); } .btn.danger { color: var(--bad); } .btn.sm { padding: 4px 8px; font-size: 12px; }
-.btn.ghost { border-color: transparent; background: none; } .btn[disabled] { opacity: .5; cursor: not-allowed; }
-.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
-.chip.good { background: var(--good-bg); color: var(--good); border-color: transparent; } .chip.warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
-.chip.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; } .chip.acc { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+.chip { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .badge { background: var(--warn-bg); color: var(--warn); border-radius: 999px; padding: 1px 8px; font-size: 12px; font-weight: 600; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; min-width: 0; }
 .card > header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -73,8 +66,6 @@ a { color: var(--accent); }
 .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .grid3 { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; }
-.kpi .l { font-size: 12px; color: var(--muted); } .kpi .v { font: 600 22px/1.2 var(--font-c); margin-top: 4px; } .kpi .s { font-size: 12px; color: var(--ink-2); margin-top: 2px; }
 .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
 .field { display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); }
 .field input, .field select, .field textarea { font-size: 14px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); min-width: 0; color: var(--ink); }
@@ -87,7 +78,7 @@ td.n, th.n { text-align: right; white-space: nowrap; }
 tr.click { cursor: pointer; } tr.click:hover td { background: var(--surface-2); }
 tr.grp td { background: var(--surface-2); font-weight: 600; } tr.sub td:first-child { padding-left: 26px; color: var(--ink-2); }
 tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
-.neg { color: var(--bad); } .muted { color: var(--muted); }
+.muted { color: var(--muted); }
 .empty { padding: 28px; text-align: center; color: var(--muted); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .mchips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -109,10 +100,7 @@ fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px; mar
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; z-index: 60; font-size: 13px; max-width: 90vw; }
 .busy { position: fixed; inset: 0; background: rgb(10 16 24 / .35); display: grid; place-items: center; z-index: 70; color: #fff; font-weight: 600; }
 .tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px; z-index: 80; white-space: nowrap; display: none; }
-.chart text { fill: var(--muted); font-size: 11px; font-family: var(--font); } .chart .grid { stroke: var(--line); }
-.chart .lbl { fill: var(--ink-2); } .chart rect.bar { fill: var(--s1); } .chart rect.bar.hl { fill: var(--s2); } .chart rect.hit { fill: transparent; }
-.chart .ln { stroke: var(--s1); stroke-width: 2; fill: none; } .chart .dot { fill: var(--s1); stroke: var(--surface); stroke-width: 2; }
-.chart .zero { stroke: var(--muted); }
+.chart rect.hit { fill: transparent; } .chart .ln { stroke-width: 2; fill: none; } .chart .dot { stroke: var(--surface); stroke-width: 2; } .chart .zero { stroke: var(--muted); }
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); } .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
 .crumbs { font-size: 13px; color: var(--muted); } .crumbs button { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 0; }
 .phead { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; } .phead .t { flex: 1; min-width: 240px; display: grid; gap: 6px; }
@@ -124,7 +112,7 @@ fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px; mar
 .hin.d { width: 58px; } .hsel { padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); max-width: 150px; }
 .hnote { width: 160px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); }
 tr.chg td { background: var(--accent-soft); } #adj-body td:first-child { min-width: 300px; }
-table.tree tr.g0 td { background: var(--surface-2); font-weight: 600; cursor: pointer; } table.tree tr.g1 td { cursor: pointer; } table.tree tr.g0:hover td, table.tree tr.g1:hover td { background: var(--accent-soft); }
+table.tree tr.g0 td, table.tree tr.g1 td { cursor: pointer; }
 table.tree tr.g1 td { font-weight: 500; } .tw { display: flex; align-items: baseline; gap: 6px; flex-wrap: nowrap; } .tw .muted, .tw a { white-space: nowrap; } .chev { display: inline-block; width: 14px; transition: transform .15s; color: var(--muted); font-weight: 700; } .chev.on { transform: rotate(90deg); }
 table.tree tr.leaf td { background: var(--surface); } table.tree tr.leaf.chg td { background: var(--accent-soft); } table.tree tfoot td { background: var(--surface); } .hin:focus, .hsel:focus, .hnote:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
 .sticky-bar { position: sticky; bottom: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; box-shadow: 0 -6px 20px rgb(0 0 0 / .06); }
@@ -151,13 +139,13 @@ td.n { font-size: 12.5px; }
 .side { background: var(--side); color: var(--side-ink); border-right: 0; padding: 22px 14px; }
 .brand { padding: 2px 8px 22px; display: grid; gap: 14px; color: var(--side-ink); }
 .brand svg { width: 120px; height: auto; display: block; }
-.brand .prod { font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--side-muted); border-top: 1px solid var(--gray-600); padding-top: 12px; }
+.brand .prod { font-family: var(--mono); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--side-muted); border-top: 1px solid var(--gray-600); padding-top: 12px; }
 .brand .prod b { display: block; color: var(--side-ink); font-size: 12px; font-weight: 500; margin-bottom: 2px; }
 .nav { color: var(--side-muted); border-radius: 0; font-size: 12px; letter-spacing: .03em; text-transform: uppercase; padding: 10px 12px; }
 .nav:hover { background: var(--gray-650); color: #fff; }
 .nav.on { background: var(--side-on); color: #fff; font-weight: 500; clip-path: polygon(0 0, calc(100% - var(--notch-header)) 0, 100% var(--notch-header), 100% 100%, 0 100%); }
 .nav.on::after { content: ""; margin-left: auto; width: 10px; height: 11px; background: currentColor; -webkit-mask: var(--arrow) center/contain no-repeat; mask: var(--arrow) center/contain no-repeat; }
-.side .foot { color: var(--side-muted); font-family: var(--mono); font-size: 11px; }
+.side .foot { color: var(--side-muted); font-family: var(--mono); font-size: 12px; }
 .side .foot b { color: #fff; font-weight: 500; }
 .side .foot .btn { background: transparent; color: #fff; border-color: var(--gray-450); }
 .internal { font-family: var(--font); font-weight: 300; font-size: 12px; color: var(--label-internal); letter-spacing: .02em; }
@@ -167,18 +155,22 @@ td.n { font-size: 12.5px; }
 .content { gap: 24px; }
 /* botões: retos, primário preto com canto cortado */
 .btn { border-radius: 0; border: 1px solid var(--ink); background: var(--surface); color: var(--ink); font-size: 12px; letter-spacing: .03em; text-transform: uppercase; padding: 8px 14px; font-weight: 500; }
-.btn:hover { background: var(--gray-050); border-color: var(--ink); }
+.btn:hover { background: var(--hover); color: var(--ink); border-color: var(--ink); }
 .btn.pri { background: var(--ink); color: var(--surface); border-color: var(--ink); clip-path: polygon(0 0, calc(100% - var(--notch-header)) 0, 100% var(--notch-header), 100% 100%, 0 100%); padding-right: 18px; }
-.btn.pri:hover { background: var(--gray-600); filter: none; }
+.btn.pri:hover { background: var(--gray-600); color: #fff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.pri:hover { background: var(--gray-200); color: #000; } }
+:root[data-theme="dark"] .btn.pri:hover { background: var(--gray-200); color: #000; }
 .btn.ghost { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 3px; }
-.btn.ghost:hover { background: var(--gray-050); }
-.btn.danger { color: var(--ink); border-color: var(--ink); } .btn.ghost.danger { border-color: transparent; }
-.btn.sm { padding: 5px 9px; font-size: 11px; }
+.btn.ghost:hover { background: var(--hover); }
+/* ação destrutiva: vermelha, para não se confundir com Editar (a confirmação continua no modal) */
+.btn.danger { color: var(--neg); border-color: var(--neg); } .btn.danger:hover { background: var(--neg-bg); color: var(--neg); border-color: var(--neg); }
+.btn.ghost.danger { border-color: transparent; } .btn.ghost.danger:hover { border-color: transparent; }
+.btn.sm { padding: 5px 9px; font-size: 12px; }
 /* tags/chips: cinza com canto cortado; status por tom (claro = bom, escuro = atenção) */
-.chip { border-radius: 0; border: 0; background: var(--card); color: var(--card-ink); font-size: 11px; font-weight: 500; padding: 3px 12px 3px 8px; clip-path: polygon(0 0, calc(100% - var(--notch-tag)) 0, 100% var(--notch-tag), 100% 100%, 0 100%); }
-.chip.good { background: var(--gray-050); color: #000; } .chip.warn { background: var(--gray-400); color: #fff; } .chip.bad { background: var(--ink); color: var(--surface); }
+.chip { border-radius: 0; border: 0; background: var(--card); color: var(--card-ink); font-size: 12px; font-weight: 500; padding: 3px 12px 3px 8px; clip-path: polygon(0 0, calc(100% - var(--notch-tag)) 0, 100% var(--notch-tag), 100% 100%, 0 100%); }
+.chip.good { background: var(--pos-bg); color: var(--pos); } .chip.warn { background: var(--att-bg); color: var(--att); } .chip.bad { background: var(--neg-bg); color: var(--neg); }
 .chip.acc { background: var(--gray-600); color: #fff; }
-.badge { border-radius: 0; background: var(--ink); color: var(--surface); font-family: var(--mono); font-weight: 500; font-size: 11px; padding: 3px 10px; clip-path: polygon(0 0, calc(100% - var(--notch-tag)) 0, 100% var(--notch-tag), 100% 100%, 0 100%); }
+.badge { border-radius: 0; background: var(--ink); color: var(--surface); font-family: var(--mono); font-weight: 500; font-size: 12px; padding: 3px 10px; clip-path: polygon(0 0, calc(100% - var(--notch-tag)) 0, 100% var(--notch-tag), 100% 100%, 0 100%); }
 /* cartões: retos, sem sombra, hairline superior */
 .card { border: 0; border-top: 2px solid var(--rule); border-radius: 0; background: var(--surface); padding: 16px 0 0; }
 .card > header { margin-bottom: 14px; } .card > header p { font-family: var(--font); font-size: 13px; }
@@ -186,34 +178,39 @@ td.n { font-size: 12.5px; }
 section.card[style*="padding:0"] { padding: 0 !important; }
 /* indicadores: rampa de cinzas, números em mono */
 .kpis { gap: 10px; }
-.kpi { border: 0; border-radius: 0; padding: 16px 18px 18px; background: var(--gray-050); color: #000; }
-.kpi:nth-child(2) { background: var(--gray-150); } .kpi:nth-child(3) { background: var(--gray-250); } .kpi:nth-child(4) { background: var(--gray-500); color: #fff; } .kpi:nth-child(5) { background: var(--gray-700); color: #fff; }
-.kpi .l { font-family: var(--mono); font-size: 11px; letter-spacing: .03em; text-transform: uppercase; color: inherit; display: flex; gap: 8px; align-items: center; }
-.kpi .l::before { content: ""; width: 10px; height: 11px; flex: none; background: currentColor; -webkit-mask: var(--arrow) center/contain no-repeat; mask: var(--arrow) center/contain no-repeat; }
-.kpi .v { font-size: 26px; font-weight: 400; margin-top: 12px; letter-spacing: -.02em; }
-.kpi .s { font-family: var(--font); font-size: 12px; color: inherit; opacity: .8; margin-top: 4px; }
-.kpi .v.neg { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+/* os cards são claros nos dois temas: texto preto e as cores de status do tema claro, para o contraste ficar legível */
+.kpi { border: 0; border-radius: 0; padding: 16px 18px 18px; background: var(--gray-050); color: #000; --pos: #1a7f37; --att: #8a5a00; --neg: #c62828; }
+/* rampa de cinzas em ordem, do mais claro ao mais escuro, nas telas sem grupos */
+.kpi:nth-child(2) { background: #e1e1e1; } .kpi:nth-child(3) { background: var(--gray-100); }
+.kpi:nth-child(4) { background: var(--gray-150); } .kpi:nth-child(5) { background: var(--gray-200); } .kpi:nth-child(6) { background: var(--gray-250); }
+/* página do projeto: um tom por grupo (contrato · ano · projeção), não por posição */
+.kpi.k-ctr { background: var(--gray-050); } .kpi.k-ano { background: var(--gray-150); } .kpi.k-prj { background: var(--gray-250); }
+/* rótulo com altura de duas linhas: os valores ficam alinhados mesmo quando um rótulo quebra */
+.kpi .l { font-family: var(--mono); font-size: 12px; letter-spacing: .03em; text-transform: uppercase; color: inherit; display: flex; gap: 8px; align-items: flex-start; min-height: 2.7em; }
+.kpi .l::before { content: ""; width: 10px; height: 11px; flex: none; margin-top: 2px; background: currentColor; -webkit-mask: var(--arrow) center/contain no-repeat; mask: var(--arrow) center/contain no-repeat; }
+.kpi .v { font: 400 26px/1.2 var(--mono); margin-top: 4px; letter-spacing: -.02em; }
+/* o valor fica em uma linha: com 6 cards em 1366 px, "R$ 900 mil" quebrava; o tamanho acompanha a largura do card */
+.kpi { container-type: inline-size; } .kpi .v { font-size: clamp(18px, 15cqi, 26px); white-space: nowrap; }
+.kpi .s { font-family: var(--font); font-size: 12px; font-weight: 400; color: inherit; opacity: .85; margin-top: 4px; }
 /* tabelas */
-th { color: var(--ink); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .03em; border-bottom: 2px solid var(--rule); background: var(--surface); }
+th { color: var(--ink); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .02em; border-bottom: 2px solid var(--rule); background: var(--surface); }
 td { border-bottom: 1px solid var(--line); }
 tr.grp td { background: var(--gray-050); color: #000; font-weight: 500; }
 tr.tot td { border-top: 2px solid var(--rule); font-weight: 600; }
 tr.sub td { background: var(--surface-2); font-weight: 600; }
 tr.proj td { color: var(--ink-2); font-style: italic; } tr.tot.proj td { font-style: normal; color: var(--ink); border-top: 1px dashed var(--rule); }
-tr.click:hover td { background: var(--gray-050); }
-.neg { color: inherit; font-weight: 600; }
 /* formulários */
-.field { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-2); }
-.field input, .field select, .field textarea { border-radius: 0; border: 1px solid var(--gray-300); font-family: var(--font); font-weight: 300; text-transform: none; letter-spacing: 0; background: var(--surface); }
+.field { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-2); }
+.field input, .field select, .field textarea { border-radius: 0; border: 1px solid var(--gray-300); font-family: var(--font); font-weight: 400; text-transform: none; letter-spacing: 0; background: var(--surface); }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .hin, .hsel, .hnote { border-radius: 0 !important; border-color: var(--gray-300) !important; font-family: var(--mono); }
 .hin:focus, .hsel:focus, .hnote:focus { border-color: var(--ink) !important; box-shadow: 0 0 0 1px var(--ink) !important; }
-.mchip { border-radius: 0; border: 0; background: var(--card); color: var(--card-ink); clip-path: polygon(0 0, calc(100% - var(--notch-tag)) 0, 100% var(--notch-tag), 100% 100%, 0 100%); padding: 5px 14px 5px 10px; font-size: 11px; }
+.mchip { border-radius: 0; border: 0; background: var(--card); color: var(--card-ink); clip-path: polygon(0 0, calc(100% - var(--notch-tag)) 0, 100% var(--notch-tag), 100% 100%, 0 100%); padding: 5px 14px 5px 10px; font-size: 12px; }
 .mchip.on { background: var(--ink); color: var(--surface); }
-.note { border-radius: 0; border: 0; border-left: 6px solid var(--ink); background: var(--gray-050); color: #000; font-family: var(--font); }
+.note { border-radius: 0; border: 0; border-left: 6px solid var(--ink); background: var(--gray-050); color: #000; font-family: var(--font); font-weight: 400; }
 .errs { border-radius: 0; background: var(--ink); color: var(--surface); font-family: var(--mono); font-size: 12px; }
 .drop { border-radius: 0; border: 2px dashed var(--gray-300); } .drop.over { border-color: var(--ink); background: var(--gray-050); }
-fieldset { border-radius: 0; border: 1px solid var(--gray-300); } legend { text-transform: uppercase; letter-spacing: .04em; font-size: 11px; color: var(--ink); }
+fieldset { border-radius: 0; border: 1px solid var(--gray-300); } legend { text-transform: uppercase; letter-spacing: .04em; font-size: 12px; color: var(--ink); }
 /* modais e avisos: retos, sem sombra */
 .modal-bg { background: rgb(0 0 0 / .55); }
 .modal { border-radius: 0; border: 0; border-top: 6px solid var(--ink); box-shadow: none; }
@@ -222,21 +219,20 @@ fieldset { border-radius: 0; border: 1px solid var(--gray-300); } legend { text-
 .busy { background: rgb(0 0 0 / .6); font-family: var(--mono); font-weight: 400; letter-spacing: .04em; text-transform: uppercase; }
 .sticky-bar { border-radius: 0; border: 0; border-top: 2px solid var(--rule); box-shadow: none; }
 .whob { border-radius: 0; border: 0; background: var(--gray-050); color: #000; clip-path: polygon(0 0, calc(100% - var(--notch-tag)) 0, 100% var(--notch-tag), 100% 100%, 0 100%); }
-.whob b { font-weight: 400; font-size: 16px; } .whob span { font-family: var(--mono); font-size: 11px; color: #404040; text-transform: uppercase; letter-spacing: .03em; }
+.whob b { font-weight: 400; font-size: 16px; } .whob span { font-family: var(--mono); font-size: 12px; color: #404040; text-transform: uppercase; letter-spacing: .03em; }
 .whob:hover, .whob:focus-visible, .whob.last { background: var(--ink); color: var(--surface); } .whob:hover span, .whob:focus-visible span, .whob.last span { color: var(--gray-200); }
 /* árvore e destaque de edição */
 tr.chg td, table.tree tr.leaf.chg td { background: var(--gray-050); }
 table.tree tr.g0 td { background: var(--gray-150); color: #000; font-weight: 500; } table.tree tr.g1 td { background: var(--gray-050); color: #000; }
-table.tree tr.g0:hover td, table.tree tr.g1:hover td { background: var(--gray-200); }
+table.tree tr.g0:hover td { background: var(--gray-200); color: #000; } table.tree tr.g1:hover td { background: var(--gray-100); color: #000; }
 .chev { color: inherit; }
 /* gráficos */
-.chart text { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); } .chart .lbl { fill: var(--ink); }
-.chart rect.bar { fill: var(--s1); } .chart rect.bar.hl { fill: var(--s2); } .chart .ln { stroke: var(--ink); } .chart .dot { fill: var(--ink); stroke: var(--surface); }
+.chart text { font-family: var(--mono); font-size: 11px; fill: var(--muted); } .chart .lbl { fill: var(--ink); }
 .chart .grid { stroke: var(--line); }
 .crumbs button { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-family: var(--mono); }
 .welcome h1 { font-size: 44px; }
 .av { border-radius: 0; }
-.lockbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 24px; background: var(--gray-050); color: #000; border-bottom: 1px solid var(--line); font-size: 13px; }
+.lockbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 24px; background: var(--gray-050); color: #000; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 400; }
 .lockbar span { margin-right: auto; } .lockbar.mine { background: var(--pos-bg); color: var(--pos); } .lockbar.ro { background: var(--att-bg); color: var(--att); }
 .lockbar .btn { border-color: currentColor; color: inherit; background: transparent; } .lockbar .btn.pri { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .brand .tg { fill: currentColor; }
@@ -249,11 +245,7 @@ table.tree tr.g0:hover td, table.tree tr.g1:hover td { background: var(--gray-20
   --data: #2a78d6; --data-hl: #eb6834; --data-neg: #c62828; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --pos: #4ac26b; --pos-bg: #12301c; --att: #e3b341; --att-bg: #33280d; --neg: #ff7b72; --neg-bg: #3b1514; --data: #3987e5; --data-hl: #d95926; --data-neg: #ff7b72; } }
 :root[data-theme="dark"] { --pos: #4ac26b; --pos-bg: #12301c; --att: #e3b341; --att-bg: #33280d; --neg: #ff7b72; --neg-bg: #3b1514; --data: #3987e5; --data-hl: #d95926; --data-neg: #ff7b72; }
-.chip.good { background: var(--pos-bg); color: var(--pos); }
-.chip.warn { background: var(--att-bg); color: var(--att); }
-.chip.bad { background: var(--neg-bg); color: var(--neg); }
-.neg, td.neg, .kpi .v.neg { color: var(--neg); font-weight: 600; text-decoration: none; }
-.kpi:nth-child(4) { background: var(--gray-100); color: #000; } .kpi:nth-child(5) { background: var(--gray-200); color: #000; }
+.neg { color: var(--neg); font-weight: 600; }
 .kpi .v.pos { color: var(--pos); } .kpi .v.att { color: var(--att); }
 .chart rect.bar { fill: var(--data); } .chart rect.bar.hl { fill: var(--data-hl); } .chart rect.bar.n { fill: var(--data-neg); }
 .chart .ln { stroke: var(--data); } .chart .dot { fill: var(--data); }
@@ -266,13 +258,6 @@ table.tree tr.g0:hover td, table.tree tr.g1:hover td { background: var(--gray-20
 tr.click:hover td, tr.sub.click:hover td { background: var(--hover); color: var(--ink); }
 tr.click:hover td:first-child, tr.sub.click:hover td:first-child { box-shadow: inset 3px 0 0 var(--ink); }
 tr.click:hover .chip { filter: none; }
-.btn:hover { background: var(--hover); color: var(--ink); }
-.btn.ghost:hover { background: var(--hover); }
-.btn.pri:hover { background: var(--gray-600); color: #fff; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.pri:hover { background: var(--gray-200); color: #000; } }
-:root[data-theme="dark"] .btn.pri:hover { background: var(--gray-200); color: #000; }
-.nav:hover { background: var(--gray-650); color: #fff; }
-table.tree tr.g0:hover td { background: var(--gray-200); color: #000; } table.tree tr.g1:hover td { background: var(--gray-100); color: #000; }
 .mchip:hover { filter: brightness(.95); }
 .drop:hover { background: var(--hover); }
 
@@ -291,8 +276,12 @@ table.tree tr.g0:hover td { background: var(--gray-200); color: #000; } table.tr
 .dgrid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 16px; align-items: start; margin-top: 10px; }
 .dw { min-width: 0; } .dw .dwh { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; margin-bottom: 10px; }
 .dw .dwh h2 { margin: 0; font-size: 15px; } .dw .dwh p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
-.dw.t-kpi { padding: 12px 14px; } .dw.t-kpi .dwh { margin-bottom: 2px; } .dw.t-kpi .dwh h2 { font-size: 12px; font-weight: 500; color: var(--muted); } .dw.t-kpi .dwh p { display: none; }
-.dk .v { font: 600 24px/1.2 var(--font-c); } .dk .v.pos { color: var(--pos); } .dk .v.att { color: var(--att); } .dk .v.neg { color: var(--neg); }
+/* indicadores do dashboard com o mesmo visual dos cards de indicador (.kpi): cinza-claro nos dois temas, texto preto, cores de status do tema claro */
+.dw.t-kpi { border-top: 0; padding: 16px 18px 18px; background: var(--gray-050); color: #000;
+  --ink: #000; --ink-2: #262626; --muted: #595959; --line: #bfbfbf; --surface: var(--gray-050); --hover: #dcdcdc; --pos: #1a7f37; --att: #8a5a00; --neg: #c62828; }
+.dw.t-kpi .dwh { margin-bottom: 2px; } .dw.t-kpi .dwh h2 { font-size: 12px; font-weight: 500; letter-spacing: .03em; color: inherit; } .dw.t-kpi .dwh p { display: none; }
+.dnote { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.dk .v { font: 400 26px/1.2 var(--mono); letter-spacing: -.02em; margin-top: 8px; } .dk .v.pos { color: var(--pos); } .dk .v.att { color: var(--att); } .dk .v.neg { color: var(--neg); }
 .dk .s { font-size: 12px; margin-top: 2px; } .delta { font-weight: 600; } .delta.up { color: var(--pos); } .delta.down { color: var(--neg); } .delta.flat { color: var(--muted); font-weight: 500; }
 .spark { display: block; margin-top: 6px; } .spark path { stroke: var(--data); fill: none; stroke-width: 2; } .spark circle { fill: var(--data-hl); stroke: var(--surface); stroke-width: 1.5; } .spark .hit { fill: transparent; }
 .dtools { display: flex; gap: 2px; align-items: center; flex-shrink: 0; } .dtools select { font-size: 12px; padding: 3px 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
@@ -314,7 +303,7 @@ table.tree tr.g0:hover td { background: var(--gray-200); color: #000; } table.tr
 .share { height: 30px; margin: 4px 0 10px; }
 table.dlist td { padding: 5px 8px; } td.b, .n.b { font-weight: 600; }
 .dsearch { font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); width: min(260px, 100%); }
-.muted.sm { font-size: 11px; }
+.muted.sm { font-size: 12px; }
 th.sort { cursor: pointer; user-select: none; } th.sort:hover, th.sort.on { color: var(--ink); }
 /* "i" com a explicação de como o número é composto (hover ou foco pelo teclado) */
 .info { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; margin-left: auto; flex: none; border: 1px solid currentColor; font: 700 10px/1 var(--mono); text-transform: none; cursor: help; opacity: .8; }
@@ -332,6 +321,7 @@ table.heat th.futh { opacity: .55; } table.heat th.on { color: var(--ink); }
 ul.alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
 ul.alerts li { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; padding: 8px 6px; border-bottom: 1px solid var(--line); cursor: pointer; font-size: 13px; }
 ul.alerts li:hover { background: var(--hover); } ul.alerts .chip { justify-content: center; }
+.dw.t-alerts[style*="span 12"] ul.alerts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } /* largura inteira: lista em duas colunas */
 .cat-h { font-size: 13px; margin: 14px 0 6px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
 .cat-item { text-align: left; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 9px 11px; cursor: pointer; display: grid; gap: 3px; font: inherit; }
@@ -342,23 +332,17 @@ td.t-pos { color: var(--pos); } td.t-att { color: var(--att); } td.t-neg { color
 @keyframes flash { from { background: var(--pos-bg); } to { background: var(--surface); } } .flash { animation: flash 1.2s ease-out; }
 
 /* ===== Revisão de UX ===== */
-/* Indicadores: os cards são claros nos dois temas, então usam sempre as cores de status do tema claro (contraste legível) */
-.kpi { --pos: #1a7f37; --att: #8a5a00; --neg: #c62828; color: #000; }
-/* rampa de cinzas em ordem, do mais claro ao mais escuro, nas telas sem grupos */
-.kpi:nth-child(1) { background: var(--gray-050); } .kpi:nth-child(2) { background: #e1e1e1; } .kpi:nth-child(3) { background: var(--gray-100); }
-.kpi:nth-child(4) { background: var(--gray-150); } .kpi:nth-child(5) { background: var(--gray-200); } .kpi:nth-child(6) { background: var(--gray-250); }
-.kpi:nth-child(n) { color: #000; }
-/* página do projeto: um tom por grupo (contrato · ano · projeção), não por posição */
-.kpi.k-ctr { background: var(--gray-050); } .kpi.k-ano { background: var(--gray-150); } .kpi.k-prj { background: var(--gray-250); }
-/* rótulo com altura de duas linhas: os valores ficam alinhados mesmo quando um rótulo quebra */
-.kpi .l { min-height: 2.7em; align-items: flex-start; } .kpi .l::before { margin-top: 2px; } .kpi .v { margin-top: 4px; }
 /* Foco do teclado: branco no menu escuro; dentro do elemento quando o canto cortado (clip-path) esconderia o contorno de fora */
 .side :focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
 .btn.pri:focus-visible, .nav.on:focus-visible, .mchip:focus-visible, .chip:focus-visible, .badge:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 /* Tabela Time e alocação: papel e senioridade em uma linha; ações fixas à direita; "⋯" com as ações menos usadas */
 td.nw { white-space: nowrap; }
 table.team th, table.team td { padding-left: 6px; padding-right: 6px; } /* 13 colunas cabem em 1366 px sem rolagem */
+table.team th { letter-spacing: 0; } td.act .btn.sm { padding-left: 6px; padding-right: 6px; }
 th.act, td.act { position: sticky; right: 0; z-index: 1; background: var(--surface); white-space: nowrap; text-align: right; }
+/* Tabelas longas: a rolagem fica dentro da tabela, e o cabeçalho fixo funciona (com overflow-x só, ele ficava preso ao topo da tabela) */
+.tbl-wrap.tall { max-height: calc(100vh - 150px); overflow: auto; }
+.tbl-wrap.tall thead th { z-index: 2; } .tbl-wrap.tall thead th.act { z-index: 3; }
 tr.tot td.act { background: var(--surface); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 details.rowmenu { display: inline-block; position: relative; vertical-align: middle; }
@@ -366,7 +350,6 @@ details.rowmenu > summary { list-style: none; cursor: pointer; font: 700 15px/1 
 details.rowmenu > summary::-webkit-details-marker { display: none; }
 details.rowmenu > summary:hover, details.rowmenu[open] > summary { border-color: var(--ink); }
 details.rowmenu .rm { position: absolute; right: calc(100% + 4px); top: 50%; transform: translateY(-50%); display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--ink); z-index: 3; }
-details.rowmenu .rm .btn.danger { color: var(--neg); border-color: var(--neg); }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
 </style>
 </head>
@@ -380,6 +363,7 @@ details.rowmenu .rm .btn.danger { color: var(--neg); border-color: var(--neg); }
 'use strict';
 const C = window.SHCore;
 const $ = s => document.querySelector(s);
+const plur = (n, um, varios) => `${n} ${n === 1 ? um : varios}`; // "1 contrato", "3 contratos": sem o "(s)"
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const norm = C.norm;
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
@@ -603,11 +587,11 @@ function render() {
       <div class="foot">${S.src ? `<span>Pasta <b>${esc(S.src.folder)}</b><br>${esc(S.src.name)} · ${esc(S.src.cfgName || '')}</span>` : ''}${S.drpInfo ? `<span><a href="#" data-act="drpInfo" style="color:inherit">${S.drp ? `DRP <b>${esc(drpVersionLabel(S.drpInfo))}</b>` : '<b>DRP não carregado</b>'}</a></span>` : ''}<span>Arquivos processados no seu navegador.</span><span class="internal">Internal</span></div></aside>
     <div class="main">
       <div class="top"><span class="file" title="${esc(S.src ? S.src.folder + ' / ' + S.fileName : S.fileName)}">${S.src ? '🔗' : '📄'} ${esc(S.src ? S.src.folder + ' / ' : '')}${esc(S.fileName)}</span>
-        ${S.src ? `<span id="savestate">${saveLabel()}</span>` : (S.changes.length ? `<span class="badge">${S.changes.length} alteração(ões) não exportada(s)</span>` : '')}
+        ${S.src ? `<span id="savestate">${saveLabel()}</span>` : (S.changes.length ? `<span class="badge">${plur(S.changes.length, 'alteração não exportada', 'alterações não exportadas')}</span>` : '')}
         <span class="spacer"></span>
         ${S.src && canEditAny() ? `<label class="row" style="font-size:13px;color:var(--ink-2)"><input type="checkbox" data-act-change="autosave"${S.autosave ? ' checked' : ''}> Gravar automaticamente</label>
           <button class="btn${S.changes.length || S.save.state === 'error' ? ' pri' : ''}" data-act="saveNow">Salvar agora</button>` : ''}
-        <button class="btn" data-act="swap">${S.src ? 'Trocar pasta' : 'Trocar arquivos'}</button>
+        <button class="btn ghost" data-act="swap">${S.src ? 'Trocar pasta' : 'Trocar arquivos'}</button>
         ${canEditAny() && !S.src ? `<button class="btn pri" data-act="go" data-v="exportar">Gerar planilha atualizada</button>` : ''}</div>
       ${S.src && S.save.state === 'error' ? `<div class="errs" style="margin:12px 24px 0">${esc(S.save.err)}</div>` : ''}
       ${lockBanner()}
@@ -711,7 +695,7 @@ function viewProjects() {
     <label class="field">Cliente<select data-bind="pf.client"><option value="">Todos</option>${clients.map(c => `<option${c === pf.client ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
     <label class="field">Status<select data-bind="pf.status"><option value="">Todos</option>${statuses.map(c => `<option${c === pf.status ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
     <label class="field">Mostrar<select data-bind="pf.only"><option value="todos"${pf.only === 'todos' ? ' selected' : ''}>Todos</option><option value="ativos"${pf.only === 'ativos' ? ' selected' : ''}>Com receita em ${esc(S.f.year)}</option></select></label></div>
-  <div class="tbl-wrap"><table><thead><tr><th>Cliente</th><th>Projeto</th><th>Status</th><th>Tributação</th><th>Vigência</th><th class="n">Assinado</th><th class="n">Consumido</th><th class="n">Saldo</th><th class="n">Líquido ${esc(S.f.year)}</th><th class="n">MB</th><th class="n">Prof. ${mLabel(S.f.month)}</th></tr></thead><tbody>
+  <div class="tbl-wrap tall"><table><thead><tr><th>Cliente</th><th>Projeto</th><th>Status</th><th>Tributação</th><th>Vigência</th><th class="n">Assinado</th><th class="n">Consumido</th><th class="n">Saldo</th><th class="n">Líquido ${esc(S.f.year)}</th><th class="n">MB</th><th class="n">Prof. ${mLabel(S.f.month)}</th></tr></thead><tbody>
   ${list.map(({ p, s }) => `<tr class="click" data-act="open" data-id="${p.id}"><td>${esc(p.client)}</td><td><b>${esc(p.name)}</b></td><td>${statusChip(s.status)}</td>
     <td>${tribChip(p)}</td><td>${s.start ? mLabel(s.start) : '—'} → ${s.end ? mLabel(s.end) : '—'}</td>
     <td class="n">${s.assin ? brlC(s.assin) : '<span class="muted">—</span>'}</td><td class="n">${brlC(s.usado)}</td><td class="n${s.assin ? cls(s.assin - s.usado) : ''}">${s.assin ? brlC(s.assin - s.usado) : '<span class="muted">—</span>'}</td>
@@ -752,9 +736,9 @@ function viewProject() {
     <span class="muted">${esc(p.client)}${cl && cl.sheet ? ' · aba ' + esc(cl.sheet) : ' · sem aba de billing'}</span></div></div>
     ${ed ? `<div class="row"><button class="btn" data-act="editProject" data-id="${p.id}">Editar projeto</button><button class="btn danger" data-act="delProject" data-id="${p.id}">Excluir</button></div>` : ''}</div>
   <div class="kpis">
-    <div class="kpi k-ctr"><div class="l">Valor assinado${info('Soma do Valor Assinado de todos os contratos deste projeto (aba 2. Propostas), sem filtro de período.')}</div><div class="v">${s.assin ? brlC(s.assin) : '—'}</div><div class="s">${s.props.length} contrato(s)</div></div>
+    <div class="kpi k-ctr"><div class="l">Valor assinado${info('Soma do Valor Assinado de todos os contratos deste projeto (aba 2. Propostas), sem filtro de período.')}</div><div class="v">${s.assin ? brlC(s.assin) : '—'}</div><div class="s">${plur(s.props.length, 'contrato', 'contratos')}</div></div>
     <div class="kpi k-ctr"><div class="l">Consumido${info('Soma do valor bruto de todas as alocações do projeto, em todos os meses e anos.\nBruto = horas executadas × R$/h × fator.\nSaldo = valor assinado − consumido.')}</div><div class="v">${brlC(s.usado)}</div><div class="s">${s.assin ? 'Saldo ' + brlC(s.assin - s.usado) : 'sem valor assinado'}</div></div>
-    <div class="kpi k-ano"><div class="l">Líquido ${esc(S.f.year)}${info(`Soma do valor líquido das alocações com mês em ${S.f.year} (o ano do filtro).\nLíquido = bruto − impostos do ano de cada mês (${taxFonte()}); zero se o projeto for isento. A partir de 2027 o ratecard já inclui CBS/IBS, que também saem do bruto.\nResultado = líquido − custo, com custo = horas executadas × custo/h.`)}</div><div class="v">${brlC(s.liq)}</div><div class="s">Resultado ${brlC(s.res)}</div></div>
+    <div class="kpi k-ano"><div class="l">Líquido ${esc(S.f.year)}${info(`Soma do valor líquido das alocações com mês em ${S.f.year} (o ano do filtro).\nLíquido = bruto − ${taxPorAno() ? 'impostos do ano de cada mês (' + taxFonte() + ')' : 'impostos (alíquota única do Config, a mesma para todos os anos)'}; zero se o projeto for isento. A partir de 2027 o ratecard já inclui CBS/IBS, que também saem do bruto.\nResultado = líquido − custo, com custo = horas executadas × custo/h.`)}</div><div class="v">${brlC(s.liq)}</div><div class="s">Resultado ${brlC(s.res)}</div></div>
     <div class="kpi k-ano"><div class="l">Margem ${esc(S.f.year)}${info(`Margem bruta = resultado ÷ líquido das alocações de ${S.f.year}. É o mesmo número do "Subtotal ${S.f.year}" do Financeiro mensal; o "Total do projeto" soma todos os anos.\nFaixas: abaixo de 20% vermelho, de 20% a 28,9% amarelo, 29% ou mais verde.\nProf.: profissionais com horas executadas em ${mLabel(S.f.month)}.`)}</div><div class="v ${s.hasLiq ? mbCls(s.mb) : ''}">${s.hasLiq ? pct(s.mb) : '—'}</div><div class="s">${s.profs} prof. em ${mLabel(S.f.month)}</div></div>
     <div class="kpi k-prj"><div class="l">Margem projetada${info(s.projNA ? `Projeto ${p.tipo}: o cliente paga só as horas consumidas, então o saldo do contrato não é faturado e não existe margem projetada (exibida como 0%). Acompanhe a margem bruta do ano e compare com a Margem DRP.` : `Margem no fim do contrato${s.end ? ' (' + fmtDate(s.end) + ')' : ''}, considerando que o valor assinado dos contratos CONFIRMADO/FECHADO é faturado inteiro.\nReceita = valor assinado${s.proj && s.proj.tax ? ' − impostos de ' + s.proj.anoFim + ' (ano de término)' : ''}${p.trib === 'Isento' ? ' (projeto isento: sem impostos)' : ''}.\nCusto = custo de todas as alocações do projeto, inclusive meses futuros já lançados.\nMargem = (receita − custo) ÷ receita.\nO saldo não consumido não tem custo e entra como resultado; consumo acima do assinado não é faturado e reduz a margem.`)}</div>
       <div class="v ${s.proj ? mbCls(s.proj.mb) : ''}">${s.projNA ? pct(0) : s.proj ? pct(s.proj.mb) : '—'}</div>
@@ -772,20 +756,20 @@ function viewProject() {
       <td>${esc(fmtDate(F['Start Date']))}</td><td>${esc(fmtDate(F['End Date']))}</td><td>${esc(F['COLT OPT'])}</td>${S.m.hasFunding ? `<td>${String(F['Funding'] || '').toLowerCase() === 'sim' ? '<span class="chip acc">Sim</span>' : esc(F['Funding'] || 'Não')}</td>` : ''}<td class="n">${typeof F['Valor Assinado'] === 'number' ? brl2(F['Valor Assinado']) : '<span class="muted">—</span>'}</td>
       <td class="n">${ed ? `<button class="btn sm ghost" data-act="editProp" data-id="${x.id}">Editar</button><button class="btn sm ghost danger" data-act="delProp" data-id="${x.id}">Excluir</button>` : ''}</td></tr>`; }).join('') || `<tr><td colspan="${S.m.hasFunding ? 11 : 10}" class="empty">Nenhum contrato cadastrado para este projeto</td></tr>`}
     </tbody></table></div></section>
-  <section class="card"><header><h2>Financeiro mensal</h2><p>Impostos por ano · ${taxFonte()}${p.trib === 'Isento' ? ' (projeto isento)' : ''}</p></header>
-    <div class="tbl-wrap"><table><thead><tr><th>Mês</th><th class="n">Horas</th><th class="n">Prof.</th><th class="n">Bruto</th><th class="n">Impostos</th><th class="n">Líquido</th><th class="n">Custo</th><th class="n">Resultado</th><th class="n">MB</th></tr></thead><tbody>
+  <section class="card"><header><h2>Financeiro mensal</h2><p>${taxPorAno() ? 'Impostos por ano · ' + taxFonte() : 'Impostos: alíquota única do Config'}${p.trib === 'Isento' ? ' (projeto isento)' : ''}</p></header>
+    <div class="tbl-wrap tall"><table><thead><tr><th>Mês</th><th class="n">Horas</th><th class="n">Prof.</th><th class="n">Bruto</th><th class="n">Impostos</th><th class="n">Líquido</th><th class="n">Custo</th><th class="n">Resultado</th><th class="n">MB</th></tr></thead><tbody>
     ${finRows || '<tr><td colspan="9" class="empty">Sem alocações</td></tr>'}
     ${fin.length ? `<tr class="tot"><td>Total do projeto</td>${finCells(ft)}</tr>` : ''}
     ${s.proj && fin.length ? (() => { const P = s.proj; const over = P.saldo < 0;
       return `<tr class="proj"><td>${over ? 'Consumo acima do assinado (não faturado)' : 'Saldo não consumido (faturado no fim)'}</td><td class="n"></td><td></td><td class="n">${brl(P.saldo)}</td><td class="n">${brl(P.saldoImp)}</td><td class="n">${brl(P.saldoLiq)}</td><td class="n">${brl(0)}</td><td class="n${cls(P.saldoLiq)}">${brl(P.saldoLiq)}</td><td></td></tr>
       <tr class="tot proj"><td>Total projetado${s.end ? ' · fim ' + esc(fmtDate(s.end)) : ''}</td><td class="n"></td><td></td><td class="n">${brl(P.assin)}</td><td class="n">${brl(P.assin * P.tax)}</td><td class="n">${brl(P.receita)}</td><td class="n">${brl(P.custo)}</td><td class="n${cls(P.resultado)}">${brl(P.resultado)}</td><td class="n">${mbChip(P.mb, !!P.receita)}</td></tr>`; })() : ''}</tbody></table></div>
-    ${s.proj && fin.length ? `<p class="muted" style="margin:8px 0 0;font-size:12px">Projeção: ${s.proj.n} contrato(s) Confirmado/Fechado somando ${brl(s.proj.assin)}, faturados inteiros no fim do projeto.${s.assin > s.proj.assin ? ` Contratos com outro status (${brl(s.assin - s.proj.assin)}) ficam fora da projeção.` : ''}</p>` : ''}
+    ${s.proj && fin.length ? `<p class="muted" style="margin:8px 0 0;font-size:12px">Projeção: ${plur(s.proj.n, 'contrato', 'contratos')} Confirmado/Fechado somando ${brl(s.proj.assin)}, faturados inteiros no fim do projeto.${s.assin > s.proj.assin ? ` Contratos com outro status (${brl(s.assin - s.proj.assin)}) ficam fora da projeção.` : ''}</p>` : ''}
     ${s.projNA && fin.length ? `<p class="muted" style="margin:8px 0 0;font-size:12px">Projeto ${esc(p.tipo)}: sem linhas de projeção, porque o saldo do contrato não é faturado.</p>` : ''}</section>
   <section class="card"><header><h2>Time e alocação</h2><p>Uma linha por profissional por mês (aba ${esc(cl && cl.sheet || '—')})${istLabel ? ' · iStudio ' + esc(istLabel) : ''}</p><span class="spacer"></span>
     ${edT && cl && cl.sheet ? `<button class="btn sm" data-act="adjProj" data-id="${p.id}">Ajustar horas</button><button class="btn sm" data-act="replicate" data-id="${p.id}">Replicar mês</button><button class="btn sm pri" data-act="newAlloc" data-id="${p.id}">+ Adicionar profissional</button>` : ''}</header>
     ${!cl || !cl.sheet ? `<div class="note">Este cliente ainda não tem aba de billing na planilha. ${ed && canAdmin() ? `<button class="btn sm" data-act="createSheet" data-id="${p.id}">Criar aba de billing para ${esc(p.client)}</button>` : ''}</div>` : `
     <div class="mchips" style="margin-bottom:10px"><button class="mchip${S.teamMonth === 'all' ? ' on' : ''}" data-act="tm" data-m="all">Todos os meses</button>${months.map(mm => `<button class="mchip${S.teamMonth === mm ? ' on' : ''}" data-act="tm" data-m="${mm}">${mLabel(mm)}</button>`).join('')}</div>
-    <div class="tbl-wrap"><table class="team"><thead><tr>${sth('month', 'Mês')}${sth('prof', 'Profissional')}${sth('papel', 'Papel')}${sth('sen', 'Senioridade')}${showIst ? sth('ist', 'iStudio') : ''}${sth('hp', 'H. prov.', 1)}${sth('he', 'H. exec.', 1)}${sth('rate', 'R$/h', 1)}${sth('cost', 'Custo/h', 1)}${sth('bruto', 'Bruto', 1)}${sth('liq', 'Líquido', 1)}${sth('res', 'Resultado', 1)}${sth('mb', 'MB', 1)}<th class="act"><span class="sr">Ações</span></th></tr></thead><tbody>
+    <div class="tbl-wrap tall"><table class="team"><thead><tr>${sth('month', 'Mês')}${sth('prof', 'Profissional')}${sth('papel', 'Papel')}${sth('sen', 'Senioridade')}${showIst ? sth('ist', 'iStudio') : ''}${sth('hp', 'H. prov.', 1)}${sth('he', 'H. exec.', 1)}${sth('rate', 'R$/h', 1)}${sth('cost', 'Custo/h', 1)}${sth('bruto', 'Bruto', 1)}${sth('liq', 'Líquido', 1)}${sth('res', 'Resultado', 1)}${sth('mb', 'MB', 1)}<th class="act"><span class="sr">Ações</span></th></tr></thead><tbody>
     ${tr.map(r => { const F = r.a.fields; return `<tr><td>${mLabel(r.month)}</td><td>${esc(F['Profissional'])}${r.a.mult && r.a.mult !== 1 ? ` <span class="chip warn" title="Fator aplicado ao valor bruto">×${String(r.a.mult).replace('.', ',')}</span>` : ''}${r.a.brutoFixed != null ? ' <span class="chip warn" title="Valor bruto digitado na planilha">valor fixo</span>' : ''}</td><td class="nw">${esc(F['Papel'])}</td><td class="nw">${esc(F['Senioridade'])}</td>${showIst ? `<td class="nw">${esc(F['iStudio'])}</td>` : ''}
       <td class="n">${num(F['Horas Provisionadas'])}</td><td class="n">${num(F['Horas Executadas'])}</td><td class="n">${noRS(brl2(F['R$/H']))}</td><td class="n">${noRS(brl2(F['Custo Profissional']))}</td>
       <td class="n">${brl(r.k.bruto)}</td><td class="n">${brl(r.k.liq)}</td><td class="n${cls(r.k.res)}">${brl(r.k.res)}</td><td class="n">${mbChip(r.k.mb, !!r.k.liq)}</td>
@@ -827,7 +811,7 @@ function viewHoras() {
   let body = '';
   for (const [ck, pm] of tree) {
     const crs = [...pm.values()].flat(); const cKey = 'c:' + ck; const cOpen = autoOpen || A.open.has(cKey);
-    body += groupRow(cKey, 0, ck, crs, cOpen, `${pm.size} projeto(s)`);
+    body += groupRow(cKey, 0, ck, crs, cOpen, plur(pm.size, 'projeto', 'projetos'));
     if (!cOpen) continue;
     for (const [pk, prs] of pm) {
       const pKey = 'p:' + ck + '|' + pk; const pOpen = autoOpen || A.open.has(pKey);
@@ -844,9 +828,9 @@ function viewHoras() {
     <label class="field" style="flex:1;min-width:200px">Buscar<input type="search" data-adj="q" value="${esc(A.q)}" placeholder="Profissional ou projeto"></label>
     <label class="field">Mostrar<select data-adj="only"><option value="todos"${A.only === 'todos' ? ' selected' : ''}>Todos</option><option value="diverg"${A.only === 'diverg' ? ' selected' : ''}>Executado ≠ provisionado</option><option value="alterados"${A.only === 'alterados' ? ' selected' : ''}>Só os que alterei</option></select></label></div>
     <p class="muted" style="margin:10px 0 0;font-size:13px">${wd ? `${mLabel(A.month)} tem <b>${wd.dias} dias úteis (${wd.horas} h)</b> pelo calendário da Config. ` : ''}Cada dia de ausência desconta <b>${num(hpd)} h</b> das horas provisionadas.${autoOpen ? ' Com busca ou filtro ativo, a lista aparece toda aberta.' : ' Clique num cliente ou projeto para abrir.'}</p></section>
-  <section class="card" style="padding:0"><div class="tbl-wrap"><table class="tree"><thead><tr><th>Cliente / projeto / profissional</th><th class="n">Provisionado</th><th class="n">Executado atual</th><th class="n">Dias ausência</th><th class="n">Executado novo</th><th class="n">Diferença</th><th>Motivo</th><th>Observação</th><th class="n">Bruto</th><th class="n">MB</th></tr></thead>
+  <section class="card" style="padding:0"><div class="tbl-wrap tall"><table class="tree"><thead><tr><th>Cliente / projeto / profissional</th><th class="n">Provisionado</th><th class="n">Executado atual</th><th class="n">Dias ausência</th><th class="n">Executado novo</th><th class="n">Diferença</th><th>Motivo</th><th>Observação</th><th class="n">Bruto</th><th class="n">MB</th></tr></thead>
     <tbody id="adj-body">${body || '<tr><td colspan="10" class="empty">Nenhum profissional neste mês com os filtros escolhidos</td></tr>'}</tbody>
-    ${rows.length ? `<tfoot><tr class="tot" data-gk="__all"><td>Total (${tree.size} cliente(s), ${rows.length} profissionais)</td>${totCells(all)}</tr></tfoot>` : ''}</table></div></section>
+    ${rows.length ? `<tfoot><tr class="tot" data-gk="__all"><td>Total (${plur(tree.size, 'cliente', 'clientes')}, ${plur(rows.length, 'profissional', 'profissionais')})</td>${totCells(all)}</tr></tfoot>` : ''}</table></div></section>
   <div class="sticky-bar" id="adj-bar">${adjBar(nDraft, all.db, all.dr)}</div>`;
 }
 function groupTot(rs) {
@@ -858,7 +842,7 @@ function groupTot(rs) {
   }
   return o;
 }
-const totCells = o => `<td class="n">${num(o.prov)}</td><td class="n">${num(o.exe)}</td><td></td><td class="n" data-t="nv">${num(o.nv)}</td><td class="n" data-t="diff">${diffTxt(o.nv - o.prov)}</td><td colspan="2" data-t="pend">${o.pend ? `<span class="chip acc">${o.pend} ajuste(s) pendente(s)</span>` : ''}</td><td class="n" data-t="bruto">${brl(o.bruto)}</td><td class="n" data-t="mb">${mbChip(o.liq ? o.res / o.liq : 0, !!o.liq)}</td>`;
+const totCells = o => `<td class="n">${num(o.prov)}</td><td class="n">${num(o.exe)}</td><td></td><td class="n" data-t="nv">${num(o.nv)}</td><td class="n" data-t="diff">${diffTxt(o.nv - o.prov)}</td><td colspan="2" data-t="pend">${o.pend ? `<span class="chip acc">${plur(o.pend, 'ajuste pendente', 'ajustes pendentes')}</span>` : ''}</td><td class="n" data-t="bruto">${brl(o.bruto)}</td><td class="n" data-t="mb">${mbChip(o.liq ? o.res / o.liq : 0, !!o.liq)}</td>`;
 function groupRow(key, lvl, label, rs, open, sub, pid) {
   const o = groupTot(rs);
   return `<tr class="g${lvl}" data-gk="${esc(key)}" data-act="adjToggle" data-k="${esc(key)}" tabindex="0" aria-expanded="${open}">
@@ -882,15 +866,15 @@ function refreshGroups(r) {
   for (const [key, rs] of sets) {
     const tr = [...document.querySelectorAll('[data-gk]')].find(x => x.dataset.gk === key); if (!tr) continue; const o = groupTot(rs);
     tr.querySelector('[data-t="nv"]').innerHTML = num(o.nv); tr.querySelector('[data-t="diff"]').innerHTML = diffTxt(o.nv - o.prov);
-    tr.querySelector('[data-t="pend"]').innerHTML = o.pend ? `<span class="chip acc">${o.pend} ajuste(s) pendente(s)</span>` : '';
+    tr.querySelector('[data-t="pend"]').innerHTML = o.pend ? `<span class="chip acc">${plur(o.pend, 'ajuste pendente', 'ajustes pendentes')}</span>` : '';
     tr.querySelector('[data-t="bruto"]').innerHTML = brl(o.bruto); tr.querySelector('[data-t="mb"]').innerHTML = mbChip(o.liq ? o.res / o.liq : 0, !!o.liq);
   }
 }
 const diffTxt = v => !v ? '<span class="muted">0</span>' : `<span class="${v < 0 ? 'neg' : ''}">${v > 0 ? '+' : ''}${num(v)} h</span>`;
 function adjBar(n, db, dr) {
   if (!n) return '<span class="muted">Nenhum ajuste pendente. Altere as horas na tabela para começar.</span>';
-  return `<b>${n} ajuste(s) pendente(s)</b><span class="muted">Impacto no bruto: <b class="${db < 0 ? 'neg' : ''}">${db > 0 ? '+' : ''}${brl(db)}</b> · no resultado: <b class="${dr < 0 ? 'neg' : ''}">${dr > 0 ? '+' : ''}${brl(dr)}</b></span>
-    <span class="spacer"></span><button class="btn" data-act="adjDiscard">Descartar</button><button class="btn pri" data-act="adjApply">Aplicar ${n} ajuste(s)${S.src && S.autosave ? ' e gravar na planilha' : ''}</button>`;
+  return `<b>${plur(n, 'ajuste pendente', 'ajustes pendentes')}</b><span class="muted">Impacto no bruto: <b class="${db < 0 ? 'neg' : ''}">${db > 0 ? '+' : ''}${brl(db)}</b> · no resultado: <b class="${dr < 0 ? 'neg' : ''}">${dr > 0 ? '+' : ''}${brl(dr)}</b></span>
+    <span class="spacer"></span><button class="btn" data-act="adjDiscard">Descartar</button><button class="btn pri" data-act="adjApply">Aplicar ${plur(n, 'ajuste', 'ajustes')}${S.src && S.autosave ? ' e gravar na planilha' : ''}</button>`;
 }
 function adjTotals() {
   const rows = adjRows(); let db = 0, dr = 0;
@@ -934,16 +918,16 @@ function adjApply() {
     items.push(`${a.fields['Profissional']} (${a.project}) ${num(before)}→${num(after)}h${x.mot ? ' · ' + x.mot : ''}`);
   }
   A.draft = {};
-  touch(`Ajuste de horas ${mLabel(A.month)}: ${items.length} profissional(is) · ${items.slice(0, 4).join('; ')}${items.length > 4 ? '…' : ''}`);
-  render(); toast(`${items.length} ajuste(s) aplicado(s)` + (S.src && S.autosave ? '; gravando na planilha…' : S.src ? '; clique em Salvar agora' : '; gere a planilha para levar ao Excel'));
+  touch(`Ajuste de horas ${mLabel(A.month)}: ${plur(items.length, 'profissional', 'profissionais')} · ${items.slice(0, 4).join('; ')}${items.length > 4 ? '…' : ''}`);
+  render(); toast(plur(items.length, 'ajuste aplicado', 'ajustes aplicados') + (S.src && S.autosave ? '; gravando na planilha…' : S.src ? '; clique em Salvar agora' : '; gere a planilha para levar ao Excel'));
 }
 
 // ---------- Exportar ----------
 function viewExport() {
   const ch = S.changes;
   return `<h1>Gerar arquivos atualizados</h1>
-  ${S.src ? `<div class="note">A pasta <b>${esc(S.src.folder)}</b> está conectada: as alterações são gravadas direto em <b>${esc(S.src.name)}</b> e <b>${esc(S.src.cfgName || '')}</b>${S.save.backup ? ` (backups da sessão em <code>_backups_safeharbor</code>)` : ''}. Backups com mais de ${BACKUP_DAYS} dias são apagados automaticamente ao abrir e ao gravar; o mais recente de cada arquivo é sempre mantido${S.lastPrune ? ` (${S.lastPrune.n} apagado(s) nesta sessão)` : ''}. Use o botão abaixo só se quiser baixar uma cópia.</div>` : ''}
-  <section class="card"><header><h2>${ch.length ? ch.length + ' alteração(ões) desde o último arquivo' : 'Nenhuma alteração pendente'}</h2></header>
+  ${S.src ? `<div class="note">A pasta <b>${esc(S.src.folder)}</b> está conectada: as alterações são gravadas direto em <b>${esc(S.src.name)}</b> e <b>${esc(S.src.cfgName || '')}</b>${S.save.backup ? ` (backups da sessão em <code>_backups_safeharbor</code>)` : ''}. Backups com mais de ${BACKUP_DAYS} dias são apagados automaticamente ao abrir e ao gravar; o mais recente de cada arquivo é sempre mantido${S.lastPrune ? ` (${plur(S.lastPrune.n, 'apagado', 'apagados')} nesta sessão)` : ''}. Use o botão abaixo só se quiser baixar uma cópia.</div>` : ''}
+  <section class="card"><header><h2>${ch.length ? plur(ch.length, 'alteração', 'alterações') + ' desde o último arquivo' : 'Nenhuma alteração pendente'}</h2></header>
     ${ch.length ? `<div class="tbl-wrap" style="max-height:320px"><table><tbody>${ch.slice().reverse().map(c => `<tr><td class="muted" style="width:150px">${new Date(c.at).toLocaleString('pt-BR')}</td><td>${esc(c.desc)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Você pode gerar o arquivo mesmo assim: ele sai com a correção da referência de impostos aplicada.</p>'}
     <div class="row" style="margin-top:14px"><button class="btn pri" data-act="export">Baixar Database${S.m.config ? ' e Config' : ''} atualizados</button>${S.dl === null && !LOCAL ? '<span class="muted">O download só funciona no app publicado.</span>' : ''}</div></section>
   <section class="card"><header><h2>O que o arquivo gerado contém</h2></header><ul style="margin:0;padding-left:18px;color:var(--ink-2)">
@@ -969,13 +953,13 @@ function viewPerfis() {
     <tr><td>${roleChip('Delivery Manager')}</td><td>Os seus</td><td>Cria, edita e exclui nos seus clientes</td><td>Edita nos seus clientes</td><td>—</td></tr>
     <tr><td>${roleChip('Delivery Leader')}</td><td>Os seus</td><td>Somente leitura</td><td>Edita nos seus clientes</td><td>—</td></tr></tbody></table></div>
     <p class="muted" style="margin:10px 0 0;font-size:13px">A escolha em "Quem está acessando?" organiza o que cada um vê e pode fazer, mas não é uma senha.${S.role !== 'admin' && S.roleSrc !== 'local' ? ' No app publicado, quem tem acesso de leitura pelo compartilhamento continua somente leitura.' : ''}</p></section>
-  <section class="card"><header><h2>${ppl.length} pessoa(s) cadastrada(s)</h2></header><div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>Função</th><th>Clientes</th><th>Situação</th><th></th></tr></thead><tbody>
+  <section class="card"><header><h2>${plur(ppl.length, 'pessoa cadastrada', 'pessoas cadastradas')}</h2></header><div class="tbl-wrap"><table><thead><tr><th>Nome</th><th>Função</th><th>Clientes</th><th>Situação</th><th></th></tr></thead><tbody>
     ${ppl.map(p => `<tr><td><b>${esc(p.name)}</b>${S.person && S.person.name === p.name ? ' <span class="chip acc">você</span>' : ''}</td><td>${roleChip(p.role)}</td>
       <td>${isAdminRole(p.role) ? '<span class="muted">todos</span>' : (p.clients || []).map(c => `<span class="chip">${esc(c)}</span>`).join(' ') || '<span class="chip warn">nenhum cliente</span>'}</td>
       <td>${p.active === false ? '<span class="chip">inativo</span>' : '<span class="chip good">ativo</span>'}</td>
       <td class="n">${adm ? `<button class="btn sm ghost" data-act="personEdit" data-id="${p.id}">Editar</button><button class="btn sm ghost danger" data-act="personDel" data-id="${p.id}">Remover</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Nenhuma pessoa cadastrada</td></tr>'}</tbody></table></div></section>
   ${S.db ? `<section class="card"><header><h2>Planilhas gravadas</h2><p>Registro do app publicado: quem gravou e o que mudou</p></header><div class="tbl-wrap"><table><thead><tr><th>Quando</th><th>Quem</th><th>Alterações</th></tr></thead><tbody>
-    ${S.log.map(l => `<tr><td class="muted">${esc(new Date(l.at).toLocaleString('pt-BR'))}</td><td>${l.person ? esc(l.person) : `<span data-person="${esc(l.by || '')}">…</span>`}</td><td>${esc(l.summary || '')}${l.items && l.items.length ? `<details><summary class="muted">${l.items.length} item(ns)</summary><ul>${l.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></details>` : ''}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Nenhum registro ainda</td></tr>'}</tbody></table></div></section>` : ''}`;
+    ${S.log.map(l => `<tr><td class="muted">${esc(new Date(l.at).toLocaleString('pt-BR'))}</td><td>${l.person ? esc(l.person) : `<span data-person="${esc(l.by || '')}">…</span>`}</td><td>${esc(l.summary || '')}${l.items && l.items.length ? `<details><summary class="muted">${plur(l.items.length, 'item', 'itens')}</summary><ul>${l.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></details>` : ''}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Nenhum registro ainda</td></tr>'}</tbody></table></div></section>` : ''}`;
 }
 async function resolvePeople(ids) {
   if (!S.user || !ids.length) return;
@@ -1076,7 +1060,7 @@ function modalHtml() {
     let last = ''; try { last = localStorage.getItem('sh-lastperson') || ''; } catch (e) {}
     return `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="Quem está acessando?" style="width:min(560px,100%)">
       <header><h2>Quem está acessando?</h2></header>
-      <div class="body"><div class="who">${list.map(p => `<button type="button" class="whob${p.name === last ? ' last' : ''}" data-act="whoPick" data-name="${esc(p.name)}"><b>${esc(p.name)}</b><span>${esc(p.role)}${!isAdminRole(p.role) ? ` · ${(p.clients || []).length} cliente(s)` : ''}</span></button>`).join('')}</div>
+      <div class="body"><div class="who">${list.map(p => `<button type="button" class="whob${p.name === last ? ' last' : ''}" data-act="whoPick" data-name="${esc(p.name)}"><b>${esc(p.name)}</b><span>${esc(p.role)}${!isAdminRole(p.role) ? ` · ${plur((p.clients || []).length, 'cliente', 'clientes')}` : ''}</span></button>`).join('')}</div>
         <button type="button" class="btn ghost" data-act="whoVisitor" style="justify-self:start">Não estou na lista: entrar como visitante (somente leitura)</button></div></div></div>`;
   }
   if (md.kind === 'person') {
@@ -1118,10 +1102,10 @@ function modalHtml() {
     <div class="body"><p style="margin:0">${md.origin === 'stored' ? 'A última gravação feita por este app' : 'O que o app tinha gravado'}${md.at ? ' (' + esc(new Date(md.at).toLocaleString('pt-BR')) + ')' : ''} não está mais em <b>${esc(S.src ? S.src.name : S.fileName)}</b>. Normalmente isso acontece quando o Excel, ou o salvamento automático do SharePoint/OneDrive, grava uma versão que estava aberta antes.</p>
       <div class="note"><b>Itens que sumiram:</b><ul style="margin:6px 0 0;padding-left:18px">${lostSummary(md.L).map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>
       <p class="muted" style="margin:0"><b>Recuperar</b> adiciona esses itens à versão atual do arquivo e grava de novo, mantendo o que foi editado no Excel. Para evitar que se repita, feche a planilha no Excel enquanto usa o app.</p></div>
-    <footer><button type="button" class="btn" data-act="lostIgnore">Manter o arquivo como está</button><button type="button" class="btn pri" data-act="lostRecover">Recuperar ${md.L.n} item(ns)</button></footer></div></div>`;
+    <footer><button type="button" class="btn" data-act="lostIgnore">Manter o arquivo como está</button><button type="button" class="btn pri" data-act="lostRecover">Recuperar ${plur(md.L.n, 'item', 'itens')}</button></footer></div></div>`;
   if (md.kind === 'conflict') return `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true" aria-label="Arquivo alterado">
     <header><h2>Database ou Config mudou fora do app</h2></header>
-    <div class="body"><p style="margin:0">Alguém (ou o Excel, ou a sincronização do OneDrive) alterou <b>${esc(S.src.name)}</b> ou <b>${esc(S.src.cfgName || '')}</b> depois que o app leu. Você tem ${S.changes.length} alteração(ões) ainda não gravada(s).</p>
+    <div class="body"><p style="margin:0">Alguém (ou o Excel, ou a sincronização do OneDrive) alterou <b>${esc(S.src.name)}</b> ou <b>${esc(S.src.cfgName || '')}</b> depois que o app leu. Você tem ${plur(S.changes.length, 'alteração ainda não gravada', 'alterações ainda não gravadas')}.</p>
       <ul style="margin:0;padding-left:18px;color:var(--ink-2)"><li><b>Recarregar do arquivo</b>: traz a versão atual e descarta as alterações não gravadas.</li><li><b>Sobrescrever</b>: grava a versão do app por cima. Um backup do arquivo atual é salvo antes, se ainda não houver backup nesta sessão.</li></ul></div>
     <footer><button type="button" class="btn" data-act="close">Decidir depois</button><button type="button" class="btn" data-act="conflictReload">Recarregar do arquivo</button><button type="button" class="btn danger" data-act="conflictOverwrite">Sobrescrever</button></footer></div></div>`;
   if (md.kind === 'acl') {
@@ -1236,7 +1220,7 @@ function updateRateHint() {
 const A = {
   go: el => { if (S.view === 'horas' && el.dataset.v !== 'horas' && Object.keys(S.adj.draft).length) toast('Você tem ajustes de horas não aplicados; eles ficam guardados na tela Ajuste de horas.'); S.view = el.dataset.v; S.modal = null; render(); window.scrollTo(0, 0); },
   open: el => { S.projId = el.dataset.id; S.view = 'projeto'; S.teamMonth = 'all'; render(); window.scrollTo(0, 0); },
-  swap: async () => { if (S.lock && S.lock.mine) await releaseLock(); if (S.src && !S.changes.length) { S.m = null; S.src = null; render(); return; } if (S.changes.length) { S.modal = { kind: 'confirm', title: 'Trocar arquivo', html: `Há ${S.changes.length} alteração(ões) não exportada(s) que serão perdidas.`, ok: 'Descartar e trocar', onOk: () => { S.m = null; S.src = null; S.changes = []; render(); } }; renderOverlays(); } else { S.m = null; render(); } },
+  swap: async () => { if (S.lock && S.lock.mine) await releaseLock(); if (S.src && !S.changes.length) { S.m = null; S.src = null; render(); return; } if (S.changes.length) { S.modal = { kind: 'confirm', title: 'Trocar arquivo', html: `Há ${plur(S.changes.length, 'alteração não exportada', 'alterações não exportadas')} que serão perdidas.`, ok: 'Descartar e trocar', onOk: () => { S.m = null; S.src = null; S.changes = []; render(); } }; renderOverlays(); } else { S.m = null; render(); } },
   drpInfo: () => { S.modal = { kind: 'drp' }; renderOverlays(); },
   teamSort: el => { const k = el.dataset.k; const cur = S.teamSort || { k: 'month', dir: 1 }; S.teamSort = { k, dir: cur.k === k ? -cur.dir : 1 }; render(); },
   close: () => { if (S.modal && S.modal.first) { toast('Cadastre o primeiro administrador para continuar.'); return; } S.modal = null; renderOverlays(); },
@@ -1246,7 +1230,7 @@ const A = {
   editProject: el => { S.modal = { kind: 'project', id: el.dataset.id }; renderOverlays(); },
   delProject: el => {
     const p = S.m.projects.find(x => x.id === el.dataset.id); const s = projSummary(p);
-    S.modal = { kind: 'confirm', title: 'Excluir projeto', html: `Excluir <b>${esc(p.name)}</b> (${esc(p.client)})? Serão removidos ${s.props.length} contrato(s) e ${s.rows.length} linha(s) de alocação da planilha gerada.`,
+    S.modal = { kind: 'confirm', title: 'Excluir projeto', html: `Excluir <b>${esc(p.name)}</b> (${esc(p.client)})? Serão removidos ${plur(s.props.length, 'contrato', 'contratos')} e ${plur(s.rows.length, 'linha', 'linhas')} de alocação da planilha gerada.`,
       onOk: () => { const ids = new Set(s.rows.map(r => r.a.id)); const pids = new Set(s.props.map(x => x.id));
         S.m.allocations = S.m.allocations.filter(a => !ids.has(a.id)); S.m.proposals = S.m.proposals.filter(x => !pids.has(x.id)); S.m.projects = S.m.projects.filter(x => x.id !== p.id);
         touch(`Projeto excluído: ${p.client} · ${p.name} (${s.rows.length} alocações, ${s.props.length} contratos)`); S.view = 'projetos'; render(); } };
@@ -1291,7 +1275,7 @@ const A = {
   reconnect: () => reconnect(),
   forget: () => forgetConn(),
   saveNow: () => saveNow(),
-  lostRecover: () => { const md = S.modal; S.modal = null; const n = mergeLost(md.mo, md.L); render(); toast(`${n} item(ns) recuperado(s)` + (S.src && S.autosave ? '; gravando na planilha…' : '; clique em Salvar agora')); },
+  lostRecover: () => { const md = S.modal; S.modal = null; const n = mergeLost(md.mo, md.L); render(); toast(plur(n, 'item recuperado', 'itens recuperados') + (S.src && S.autosave ? '; gravando na planilha…' : '; clique em Salvar agora')); },
   lostIgnore: async () => { const md = S.modal; S.modal = null; if (S.src) await idb.del('lastsave:' + S.src.name); renderOverlays(); },
   conflictOpen: () => { S.modal = { kind: 'conflict' }; renderOverlays(); },
   conflictReload: async () => { S.modal = null; S.changes = []; await openFromFolder(S.src.dir, S.src.name); toast('Planilha recarregada do arquivo.'); },
@@ -1402,7 +1386,7 @@ async function submitModal(form) {
     const src = (derive().byProj.get(p.id) || []).filter(r => r.month === o.from);
     if (!src.length) errs.push('O mês de origem não tem alocações.');
     const exist = (derive().byProj.get(p.id) || []).filter(r => r.month === to).length;
-    if (exist && !md.forced) { md.forced = true; errs.push(`${mLabel(to)} já tem ${exist} alocação(ões). Clique em Replicar de novo para adicionar mesmo assim.`); }
+    if (exist && !md.forced) { md.forced = true; errs.push(`${mLabel(to)} já tem ${plur(exist, 'alocação', 'alocações')}. Clique em Replicar de novo para adicionar mesmo assim.`); }
     if (errs.length) return showErrs(errs);
     src.forEach(r => { const n = cloneAlloc(r.a); n.fields['Mês de Execução'] = to; if (o.execFromProv) n.fields['Horas Executadas'] = n.fields['Horas Provisionadas'] ?? n.fields['Horas Executadas']; m.allocations.push(n); });
     touch(`Mês replicado: ${p.name} · ${mLabel(o.from)} → ${mLabel(to)} (${src.length} linhas)`); S.teamMonth = to;
@@ -1573,6 +1557,7 @@ async function loadDrp(list) {
   catch (e) { console.error(e); S.drp = null; S.drpInfo = { ...base, error: e.message || String(e) }; }
 }
 // de onde vêm os impostos usados nos cálculos e o desconto efetivo sobre o bruto em um ano
+const taxPorAno = () => !!(S.m && S.m.taxYears && Object.keys(S.m.taxYears).length);
 const taxFonte = () => { const ty = S.m && S.m.taxYears; const ys = ty ? Object.keys(ty) : []; if (!ys.length) return 'alíquota única do Config'; return ty[ys[0]].fonte === 'DRP' ? 'DRP, aba Parametro' : 'tabela por ano gravada no Database'; };
 const taxEfetivo = y => 1 - C.taxFactor(S.m, y + '-01-01', 'Tributado');
 function drpTaxResumo() {
@@ -1681,7 +1666,7 @@ async function saveNow(force = false) {
     rememberSave(src.name, out);
     const after = await src.fh.getFile(); src.lastModified = after.lastModified; src.size = after.size;
     S.changes = S.changes.slice(nChanges); S.save.state = S.changes.length ? 'pending' : 'saved'; S.save.at = new Date();
-    if (S.db && items.length) S.db.collection('log').add({ at: new Date().toISOString(), by: S.me || null, person: S.person ? S.person.name : null, summary: `${items.length} alteração(ões) gravada(s) em ${src.name}`, items: items.slice(-60) }).catch(() => {});
+    if (S.db && items.length) S.db.collection('log').add({ at: new Date().toISOString(), by: S.me || null, person: S.person ? S.person.name : null, summary: `${plur(items.length, 'alteração gravada', 'alterações gravadas')} em ${src.name}`, items: items.slice(-60) }).catch(() => {});
   } catch (e) {
     console.error(e); S.save.state = 'error';
     S.save.err = /NoModificationAllowed|InvalidState|locked|in use/i.test((e.name || '') + ' ' + (e.message || '')) ? 'Database ou Config está bloqueado (provavelmente aberto no Excel). Feche os dois arquivos e clique em Salvar agora.'
@@ -1697,7 +1682,7 @@ function saveLabel() {
   if (s.state === 'saving') return '<span class="chip acc">Gravando na planilha…</span>';
   if (s.state === 'error') return `<span class="chip bad" title="${esc(s.err)}">Não gravado</span>`;
   if (s.state === 'conflict') return '<span class="chip warn">Arquivo mudou por fora</span>';
-  if (S.changes.length) return `<span class="badge">${S.changes.length} alteração(ões) ${S.autosave ? 'a gravar' : 'não gravada(s)'}</span>`;
+  if (S.changes.length) return `<span class="badge">${plur(S.changes.length, 'alteração', 'alterações')} ${S.autosave ? 'a gravar' : S.changes.length === 1 ? 'não gravada' : 'não gravadas'}</span>`;
   if (s.state === 'saved') return `<span class="chip good">Gravado às ${t}</span>`;
   return '<span class="chip good">Sincronizado com o arquivo</span>';
 }
@@ -1747,10 +1732,10 @@ function lostItems(mo, mn) {
 }
 function lostSummary(L) {
   const parts = [];
-  if (L.clients.length) parts.push(`${L.clients.length} cliente(s): ${L.clients.map(c => c.name).join(', ')}`);
-  if (L.projects.length) parts.push(`${L.projects.length} projeto(s): ${L.projects.slice(0, 6).map(p => p.client + ' · ' + p.name).join('; ')}${L.projects.length > 6 ? '…' : ''}`);
-  if (L.props.length) parts.push(`${L.props.length} contrato(s)`);
-  if (L.allocs.length) parts.push(`${L.allocs.length} alocação(ões)`);
+  if (L.clients.length) parts.push(`${plur(L.clients.length, 'cliente', 'clientes')}: ${L.clients.map(c => c.name).join(', ')}`);
+  if (L.projects.length) parts.push(`${plur(L.projects.length, 'projeto', 'projetos')}: ${L.projects.slice(0, 6).map(p => p.client + ' · ' + p.name).join('; ')}${L.projects.length > 6 ? '…' : ''}`);
+  if (L.props.length) parts.push(plur(L.props.length, 'contrato', 'contratos'));
+  if (L.allocs.length) parts.push(plur(L.allocs.length, 'alocação', 'alocações'));
   return parts;
 }
 // recoloca no modelo atual (versão do arquivo) os itens que sumiram
@@ -1918,7 +1903,7 @@ async function doExport() {
     else { localDownload(out, name); if (cout) setTimeout(() => localDownload(cout, cname), 600); }
     if (!S.src && cname) S.cfgFileName = cname;
     if (!S.src) { S.fileName = name; S.changes = []; } render(); toast('Arquivo baixado: ' + name);
-    if (S.db) S.db.collection('log').add({ at: new Date().toISOString(), by: S.me || null, person: S.person ? S.person.name : null, summary: `${items.length} alteração(ões) · ${name}`, items: items.slice(-60) }).catch(() => {});
+    if (S.db) S.db.collection('log').add({ at: new Date().toISOString(), by: S.me || null, person: S.person ? S.person.name : null, summary: `${plur(items.length, 'alteração', 'alterações')} · ${name}`, items: items.slice(-60) }).catch(() => {});
   } catch (e) {
     render(); toast(e && e.code === 'declined' ? 'Download cancelado. As alterações continuam pendentes.' : 'Não foi possível baixar: ' + (e && (e.message || e.code)));
   }
@@ -1954,17 +1939,17 @@ const METRICS = {
 };
 Object.keys(METRICS).forEach(k => METRICS[k].key = k);
 const DIMS = {
-  cli: { l: 'Cliente', k: r => r.cli, f: 'client' },
-  proj: { l: 'Projeto', k: r => r.pid || 'x|' + r.cli + '|' + r.proj, name: r => r.proj, sub: r => r.cli, f: 'proj' },
-  ist: { l: 'iStudio', k: r => r.ist, f: 'ist' },
-  papel: { l: 'Papel', k: r => r.papel, f: 'papel' },
-  sen: { l: 'Senioridade', k: r => r.sen, f: 'sen' },
-  prof: { l: 'Profissional', k: r => r.prof, f: 'prof' },
-  ph: { l: 'PowerHouse', k: r => r.ph, f: 'ph' },
-  status: { l: 'Status do contrato', k: r => r.status, name: r => stLabel(r.status), f: 'status' },
-  trib: { l: 'Tributação', k: r => r.trib, f: 'trib' },
-  month: { l: 'Mês', k: r => r.month, name: r => mLabel(r.month) },
-  q: { l: 'Trimestre', k: r => r.q },
+  cli: { l: 'Cliente', p: 'clientes', k: r => r.cli, f: 'client' },
+  proj: { l: 'Projeto', p: 'projetos', k: r => r.pid || 'x|' + r.cli + '|' + r.proj, name: r => r.proj, sub: r => r.cli, f: 'proj' },
+  ist: { l: 'iStudio', p: 'iStudios', k: r => r.ist, f: 'ist' },
+  papel: { l: 'Papel', p: 'papéis', k: r => r.papel, f: 'papel' },
+  sen: { l: 'Senioridade', p: 'senioridades', k: r => r.sen, f: 'sen' },
+  prof: { l: 'Profissional', p: 'profissionais', k: r => r.prof, f: 'prof' },
+  ph: { l: 'PowerHouse', p: 'PowerHouses', k: r => r.ph, f: 'ph' },
+  status: { l: 'Status do contrato', p: 'status', k: r => r.status, name: r => stLabel(r.status), f: 'status' },
+  trib: { l: 'Tributação', p: 'tributações', k: r => r.trib, f: 'trib' },
+  month: { l: 'Mês', p: 'meses', k: r => r.month, name: r => mLabel(r.month) },
+  q: { l: 'Trimestre', p: 'trimestres', k: r => r.q },
 };
 // filtros globais: chave em S.f → campo da linha
 const FDIMS = [['client', 'cli', 'Cliente'], ['proj', 'pid', 'Projeto'], ['ist', 'ist', 'iStudio'], ['papel', 'papel', 'Papel'], ['sen', 'sen', 'Senioridade'], ['prof', 'prof', 'Profissional'], ['ph', 'ph', 'PowerHouse'], ['status', 'status', 'Status do contrato'], ['trib', 'trib', 'Tributação']];
@@ -2065,7 +2050,7 @@ const mkW = (o) => ({ id: nid(), size: WT[o.type].size, ...o });
 function defaultBoards() {
   return [
     { id: nid(), name: 'Visão executiva', widgets: [mkW({ type: 'kpi', metric: 'bruto' }), mkW({ type: 'kpi', metric: 'liq' }), mkW({ type: 'kpi', metric: 'res' }), mkW({ type: 'kpi', metric: 'mb' }),
-      mkW({ type: 'trend', metric: 'liq' }), mkW({ type: 'waterfall' }), mkW({ type: 'rank', metric: 'liq', dim: 'cli', top: 10 }), mkW({ type: 'alerts' }),
+      mkW({ type: 'trend', metric: 'liq' }), mkW({ type: 'waterfall' }), mkW({ type: 'rank', metric: 'liq', dim: 'cli', top: 10 }), mkW({ type: 'pipeline', size: 6 }), mkW({ type: 'alerts', size: 12 }),
       mkW({ type: 'heatmap', metric: 'mb', dim: 'cli' }), mkW({ type: 'contracts' })] },
     { id: nid(), name: 'Rentabilidade', widgets: [mkW({ type: 'kpi', metric: 'mb' }), mkW({ type: 'kpi', metric: 'res' }), mkW({ type: 'kpi', metric: 'rph' }), mkW({ type: 'kpi', metric: 'cph' }),
       mkW({ type: 'trend', metric: 'mb' }), mkW({ type: 'rank', metric: 'mb', dim: 'ist' }), mkW({ type: 'table', dim: 'cli', metrics: ['bruto', 'liq', 'custo', 'res', 'mb'] }),
@@ -2083,6 +2068,11 @@ function loadDash() {
 }
 function sanitizeDash(o) {
   const boards = o.boards.filter(b => b && Array.isArray(b.widgets)).map(b => ({ id: b.id || nid(), name: String(b.name || 'Visão').slice(0, 40), widgets: b.widgets.filter(w => w && WT[w.type]).map(w => ({ ...w, id: w.id || nid(), size: [2, 3, 4, 6, 8, 12].includes(+w.size) ? +w.size : WT[w.type].size })) }));
+  // Visão executiva ainda no layout padrão antigo (Pontos de atenção, longo, ao lado do ranking de clientes, curto, deixava um vazio):
+  // o ranking ganha Contratos por status ao lado e Pontos de atenção vai para a largura inteira. Um layout que a pessoa já mudou fica como está.
+  const OLD_EXEC = 'kpi3,kpi3,kpi3,kpi3,trend6,waterfall6,rank6,alerts6,heatmap12,contracts12';
+  boards.forEach(b => { if (b.widgets.map(w => w.type + w.size).join(',') !== OLD_EXEC) return;
+    b.widgets.forEach(w => { if (w.type === 'alerts') w.size = 12; }); b.widgets.splice(b.widgets.findIndex(w => w.type === 'rank') + 1, 0, mkW({ type: 'pipeline', size: 6 })); });
   return { boards: boards.length ? boards : defaultBoards(), cur: Math.min(+o.cur || 0, Math.max(0, boards.length - 1)) };
 }
 function saveDash() { try { localStorage.setItem(DASH_KEY, JSON.stringify(S.dash)); } catch (e) {} }
@@ -2168,7 +2158,7 @@ const SER = ['s1', 's2', 's3', 's4', 's5'];
 function wKpi(w, X) {
   const M = METRICS[w.metric] || METRICS.liq; const a = agg(X.per), b = agg(X.prev);
   const v = X.per.length ? M.v(a) : null, pv = X.prev.length ? M.v(b) : null;
-  let delta = `<span class="delta flat">sem base de comparação (${esc(X.pv.label)})</span>`;
+  let delta = ''; // sem período anterior: o aviso aparece uma vez só, acima dos gráficos (viewDash)
   if (v != null && pv != null) {
     let txt, dir;
     if (M.pp) { const d = (v - pv) * 100; dir = Math.abs(d) < .05 ? 0 : Math.sign(d); txt = `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1).replace('.', ',')} p.p.`; }
@@ -2214,7 +2204,7 @@ function wRank(w, X) {
   if (rest.length && (w.sort || 'desc') === 'desc') { const a = agg(rest.flatMap(g => g.rows)); shown.push({ key: null, label: `Outros (${rest.length})`, v: M.v(a), other: true }); }
   const extra = it => (M.key === 'liq' || M.key === 'res' || M.key === 'bruto') && it.a && it.a.liq ? ' · MB ' + pct(it.a.res / it.a.liq) : '';
   shown.forEach(it => it.extra = extra(it));
-  return svgHBars(shown, M, dim) + `<div class="dfoot"><span class="muted">${items.length} ${esc(lc(DIMS[dim].l))}(s) · ${esc(X.plabel)}</span>${DIMS[dim].f ? '<span class="muted">Clique numa barra para filtrar</span>' : ''}</div>`;
+  return svgHBars(shown, M, dim) + `<div class="dfoot"><span class="muted">${items.length} ${esc(items.length === 1 ? lc(DIMS[dim].l) : DIMS[dim].p)} · ${esc(X.plabel)}</span>${DIMS[dim].f ? '<span class="muted">Clique numa barra para filtrar</span>' : ''}</div>`;
 }
 function wShare(w, X) {
   const M = METRICS[w.metric] || METRICS.liq; const dim = w.dim || 'cli';
@@ -2243,7 +2233,7 @@ function wTable(w, X, i) {
   const th = (c, label, n) => `<th class="sort${n ? ' n' : ''}${sb === c ? ' on' : ''}" data-act="dSort" data-i="${i}" data-c="${c}" title="Ordenar">${esc(label)}${sb === c ? (dir === 'asc' ? ' ↑' : ' ↓') : ''}</th>`;
   const cell = (k, v) => { const M = METRICS[k]; if (v == null) return '<td class="n muted">—</td>'; if (M.mb) return `<td class="n">${mbChip(v)}</td>`; return `<td class="n${M.signed ? cls(v) : ''}">${esc(M.F(v))}</td>`; };
   const rowAct = g => dim === 'proj' && g.pid ? ` class="click" data-act="open" data-id="${g.pid}"` : D.f && dim !== 'proj' && !S.dEdit ? ` class="click" data-act="dDrill" data-dim="${dim}" data-key="${esc(g.key)}"` : '';
-  return `<div class="row" style="margin-bottom:8px"><input type="search" class="dsearch" data-dq="${w.id}" value="${esc(S.dq[w.id] || '')}" placeholder="Buscar ${esc(lc(D.l))}"><span class="muted" style="font-size:12px">${items.length} linha(s) · ${esc(X.plabel)}</span></div>
+  return `<div class="row" style="margin-bottom:8px"><input type="search" class="dsearch" data-dq="${w.id}" value="${esc(S.dq[w.id] || '')}" placeholder="Buscar ${esc(lc(D.l))}"><span class="muted" style="font-size:12px">${plur(items.length, 'linha', 'linhas')} · ${esc(X.plabel)}</span></div>
   <div class="tbl-wrap"><table><thead><tr>${th('label', D.l)}${cols.map(k => th(k, METRICS[k].l, true)).join('')}</tr></thead><tbody>
   ${items.slice(0, lim).map(g => `<tr${rowAct(g)}><td>${esc(g.label)}${g.sub ? `<div class="muted sm">${esc(g.sub)}</div>` : ''}</td>${cols.map(k => cell(k, g.vals[k])).join('')}</tr>`).join('') || `<tr><td colspan="${cols.length + 1}" class="empty">Nada encontrado</td></tr>`}
   ${items.length ? `<tr class="tot"><td>Total</td>${cols.map(k => cell(k, METRICS[k].v(tot))).join('')}</tr>` : ''}</tbody></table></div>
@@ -2307,19 +2297,19 @@ function wAlerts(w, X) {
     if (s.end && /^\d{4}-\d{2}-\d{2}/.test(s.end)) {
       const days = Math.round((Date.parse(s.end) - Date.parse(nowISO)) / 864e5); const endM = s.end.slice(0, 7) + '-01';
       const after = (d.byProj.get(p.id) || []).filter(r => r.month > endM && (r.k.bruto || 0) > 0);
-      if (after.length) out.push({ sev: 3, pid: p.id, t: `${after.length} alocação(ões) depois do fim do contrato (${fdate(s.end)})` });
-      else if (days >= 0 && days <= 60 && s.bruto > 0) out.push({ sev: 2, pid: p.id, t: `Contrato termina em ${days} dia(s) (${fdate(s.end)})` });
+      if (after.length) out.push({ sev: 3, pid: p.id, t: `${plur(after.length, 'alocação', 'alocações')} depois do fim do contrato (${fdate(s.end)})` });
+      else if (days >= 0 && days <= 60 && s.bruto > 0) out.push({ sev: 2, pid: p.id, t: `${days === 0 ? 'Contrato termina hoje' : days === 1 ? 'Contrato termina amanhã' : 'Contrato termina em ' + days + ' dias'} (${fdate(s.end)})` });
     }
   });
   const zero = new Map(); X.year.filter(r => r.pid && r.month < curMonth && r.hp > 0 && !r.he).forEach(r => zero.set(r.pid, (zero.get(r.pid) || 0) + 1));
-  zero.forEach((n, pid) => out.push({ sev: 1, pid, t: `${n} lançamento(s) sem horas executadas em meses fechados` }));
+  zero.forEach((n, pid) => out.push({ sev: 1, pid, t: `${plur(n, 'lançamento', 'lançamentos')} sem horas executadas em meses fechados` }));
   if (!out.length) return '<div class="empty">Nenhum ponto de atenção com os filtros atuais.</div>';
   out.sort((a, b) => b.sev - a.sev);
   const pmap = new Map(S.m.projects.map(p => [p.id, p]));
   const lim = S.dOpen[w.id] ? out.length : (+w.top || 8);
   const SEV = { 3: ['bad', 'Crítico'], 2: ['warn', 'Atenção'], 1: ['', 'Info'] };
   const cnt = k => out.filter(o => o.sev === k).length;
-  return `<div class="dleg"><span class="chip bad">${cnt(3)} crítico(s)</span><span class="chip warn">${cnt(2)} atenção</span><span class="chip">${cnt(1)} info</span></div>
+  return `<div class="dleg"><span class="chip bad">${plur(cnt(3), 'crítico', 'críticos')}</span><span class="chip warn">${cnt(2)} atenção</span><span class="chip">${cnt(1)} info</span></div>
   <ul class="alerts">${out.slice(0, lim).map(o => { const p = pmap.get(o.pid); return `<li class="click" data-act="open" data-id="${o.pid}"><span class="chip ${SEV[o.sev][0]}">${SEV[o.sev][1]}</span><div><b>${esc(p ? p.name : '—')}</b> <span class="muted">${esc(p ? p.client : '')}</span><div>${o.t}</div></div></li>`; }).join('')}</ul>
   ${out.length > (+w.top || 8) ? `<button class="btn sm ghost" data-act="dMore" data-w="${w.id}">${S.dOpen[w.id] ? 'Mostrar menos' : `Ver todos (${out.length})`}</button>` : ''}`;
 }
@@ -2409,6 +2399,7 @@ function viewDash() {
     ${moreOn ? `${sel('papel', 'Papel', uniq('papel').map(v => [v, v]))}${sel('sen', 'Senioridade', uniq('sen').map(v => [v, v]))}${sel('prof', 'Profissional', uniq('prof', projRows).map(v => [v, v]))}${sel('ph', 'PowerHouse', uniq('ph').map(v => [v, v]))}${sel('status', 'Status do contrato', uniq('status').map(v => [v, stLabel(v)]))}${sel('trib', 'Tributação', uniq('trib').map(v => [v, v]))}` : ''}
     <button class="btn sm ghost" data-act="dMoreF" style="align-self:end">${moreOn ? 'Menos filtros' : 'Mais filtros'}</button></div>
   ${active.length ? `<div class="dchips"><span class="muted">Filtrando:</span>${active.map(([k, , l]) => `<button class="chip fchip" data-act="dClr" data-k="${k}" title="Remover filtro">${esc(l)}: <b>${esc(fname(k, f[k]))}</b> ✕</button>`).join('')}<button class="btn sm ghost" data-act="dClrAll">Limpar filtros</button></div>` : ''}
+  ${X.per.length && !X.prev.length && b.widgets.some(w => w.type === 'kpi') ? `<p class="dnote">Sem lançamentos em ${esc(X.pv.label)} para comparar: os indicadores mostram só o valor do período.</p>` : ''}
   ${!X.per.length && !['pipeline', 'contracts'].every(t => b.widgets.some(w => w.type === t)) ? `<div class="note" style="margin-bottom:12px">Nenhum lançamento em <b>${esc(X.plabel)}</b> com os filtros atuais.</div>` : ''}
   <div class="dgrid${ed ? ' dedit' : ''}">${wid}${ed ? '<button class="dadd" data-act="dAddOpen">+ Adicionar gráfico</button>' : ''}${!b.widgets.length && !ed ? '<div class="empty card" style="grid-column:span 12">Esta visão está vazia. Clique em <b>Personalizar</b> para adicionar gráficos.</div>' : ''}</div>`;
 }
@@ -2487,7 +2478,7 @@ Object.assign(A, {
   dImport: () => { let inp = document.getElementById('dimport'); if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json'; inp.id = 'dimport'; inp.hidden = true; document.body.appendChild(inp);
       inp.addEventListener('change', async () => { const f = inp.files[0]; inp.value = ''; if (!f) return; try { const o = JSON.parse(await f.text()); if (!o || !Array.isArray(o.boards)) throw new Error('arquivo sem visões'); const imp = sanitizeDash(o); const d = loadDash();
         const names = new Set(d.boards.map(b => b.name)); imp.boards.forEach(b => { let n = b.name; while (names.has(n)) n = (n + ' (importada)').slice(0, 40); names.add(n); d.boards.push({ ...b, id: nid(), name: n }); });
-        d.cur = d.boards.length - imp.boards.length; saveDash(); S.modal = null; render(); toast(`${imp.boards.length} visão(ões) importada(s).`); } catch (e) { toast('Não foi possível importar: ' + e.message); } }); }
+        d.cur = d.boards.length - imp.boards.length; saveDash(); S.modal = null; render(); toast(`${plur(imp.boards.length, 'visão importada', 'visões importadas')}.`); } catch (e) { toast('Não foi possível importar: ' + e.message); } }); }
     inp.click(); },
   dAddOpen: () => { S.modal = { kind: 'dash-add' }; renderOverlays(); },
   dAdd: el => addWidget(CATALOG[+el.dataset.g][1][+el.dataset.j]),
