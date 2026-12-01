@@ -356,6 +356,10 @@ table.team th { letter-spacing: 0; } td.act .btn.sm { padding-left: 6px; padding
 th.act, td.act { position: sticky; right: 0; z-index: 1; background: var(--surface); white-space: nowrap; text-align: right; }
 /* Tabelas longas: a rolagem fica dentro da tabela, e o cabeçalho fixo funciona (com overflow-x só, ele ficava preso ao topo da tabela) */
 .tbl-wrap.tall { max-height: calc(100vh - 150px); overflow: auto; }
+/* Ajuste de horas: replicar as mesmas horas para a lista toda */
+.adj-rep { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); align-items: end; }
+.adj-rep-t { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .03em; align-self: center; }
+.adj-rep .hin { width: 96px; } .adj-rep-h { font-size: 12px; align-self: center; }
 .tbl-wrap.tall thead th { z-index: 2; } .tbl-wrap.tall thead th.act { z-index: 3; }
 tr.tot td.act { background: var(--surface); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1714,6 +1718,31 @@ function adjRows() {
     && (!A.q || norm((r.a.fields['Profissional'] || '') + ' ' + (r.p ? r.p.name : r.a.project)).includes(norm(A.q))))
     .sort((a, b) => a.c.name.localeCompare(b.c.name) || String(a.p ? a.p.name : a.a.project).localeCompare(String(b.p ? b.p.name : b.a.project)) || String(a.a.fields['Profissional'] || '').localeCompare(String(b.a.fields['Profissional'] || '')));
 }
+// linhas que a tela mostra: mês, cliente, busca e o filtro "Mostrar"
+function adjVisible() {
+  const A = S.adj; let rows = adjRows();
+  if (A.only === 'diverg') rows = rows.filter(r => (+r.a.fields['Horas Executadas'] || 0) !== (+r.a.fields['Horas Provisionadas'] || 0) || A.draft[r.a.id]);
+  if (A.only === 'alterados') rows = rows.filter(r => A.draft[r.a.id]);
+  return rows;
+}
+// "Replicar para todos": põe as mesmas horas (provisionado, executado ou os dois) em todas as linhas da lista, como ajuste pendente
+function adjReplicate() {
+  const A = S.adj; const val = id => { const e = document.getElementById(id); const v = e ? String(e.value).replace(',', '.').trim() : ''; return v === '' ? null : Math.max(0, +v); };
+  const hp = val('adj-rep-hp'), he = val('adj-rep-he');
+  if (hp == null && he == null) { toast('Informe as horas provisionadas, as executadas ou as duas para replicar.'); return; }
+  if ([hp, he].some(v => v != null && !isFinite(v))) { toast('Use só números nas horas.'); return; }
+  const rows = adjVisible(); if (!rows.length) { toast('Nenhum profissional na lista para replicar.'); return; }
+  for (const r of rows) {
+    const id = r.a.id; const prov0 = +r.a.fields['Horas Provisionadas'] || 0; const exe = +r.a.fields['Horas Executadas'] || 0;
+    const cur = A.draft[id] || { he: exe, hp: null, days: null, mot: '', note: '' };
+    if (hp != null) cur.hp = hp === prov0 ? null : hp;
+    if (he != null) { cur.he = he; cur.days = null; }
+    else if (cur.days != null) cur.he = Math.max(0, Math.round((adjProv(r, cur) - cur.days * hoursPerDay(A.month)) * 100) / 100); // com ausência, o executado acompanha o novo provisionado
+    if (cur.he !== exe || cur.hp != null || cur.mot || cur.note) A.draft[id] = cur; else delete A.draft[id];
+  }
+  render();
+  toast(`Horas replicadas para ${plur(rows.length, 'profissional', 'profissionais')}. Confira e clique em Aplicar.`);
+}
 function adjCalc(r, he, hp) { const f = { ...r.a.fields, 'Horas Executadas': he }; if (hp != null) f['Horas Provisionadas'] = hp; return C.calcAlloc(S.m, { ...r.a, fields: f }, r.p ? r.p.trib : 'Tributado'); }
 // provisionado em vigor numa linha do ajuste: o novo, se a pessoa alterou; senão, o da planilha
 const adjProv = (r, x) => x && x.hp != null ? x.hp : (+r.a.fields['Horas Provisionadas'] || 0);
@@ -1721,9 +1750,7 @@ function viewHoras() {
   const d = derive(); const A = S.adj; if (!A.open) A.open = new Set();
   if (!A.month) A.month = d.months.includes(S.f.month) ? S.f.month : (d.months.includes(curMonth) ? curMonth : d.months[d.months.length - 1]);
   const wd = S.m.workdays && S.m.workdays[+A.month.slice(5, 7)]; const hpd = hoursPerDay(A.month);
-  let rows = adjRows();
-  if (A.only === 'diverg') rows = rows.filter(r => (+r.a.fields['Horas Executadas'] || 0) !== (+r.a.fields['Horas Provisionadas'] || 0) || A.draft[r.a.id]);
-  if (A.only === 'alterados') rows = rows.filter(r => A.draft[r.a.id]);
+  const rows = adjVisible();
   const autoOpen = !!(A.q || A.only !== 'todos');
   const clients = [...new Set(d.rows.filter(r => r.month === A.month && canTeam(r.c.name)).map(r => r.c.name))].sort((a, b) => a.localeCompare(b));
   const nDraft = Object.keys(A.draft).length;
@@ -1754,7 +1781,12 @@ function viewHoras() {
     <label class="field">Cliente<select data-adj="client"><option value="">Todos que posso editar</option>${clients.map(c => `<option${c === A.client ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
     <label class="field" style="flex:1;min-width:200px">Buscar<input type="search" data-adj="q" value="${esc(A.q)}" placeholder="Profissional ou projeto"></label>
     <label class="field">Mostrar<select data-adj="only"><option value="todos"${A.only === 'todos' ? ' selected' : ''}>Todos</option><option value="diverg"${A.only === 'diverg' ? ' selected' : ''}>Executado ≠ provisionado</option><option value="alterados"${A.only === 'alterados' ? ' selected' : ''}>Só os que alterei</option></select></label></div>
-    <p class="muted" style="margin:10px 0 0;font-size:13px">${wd ? `${mLabel(A.month)} tem <b>${wd.dias} dias úteis (${wd.horas} h)</b> pelo calendário da Config. ` : ''}Cada dia de ausência desconta <b>${num(hpd)} h</b> das horas provisionadas.${autoOpen ? ' Com busca ou filtro ativo, a lista aparece toda aberta.' : ' Clique num cliente ou projeto para abrir.'}</p></section>
+    <p class="muted" style="margin:10px 0 0;font-size:13px">${wd ? `${mLabel(A.month)} tem <b>${wd.dias} dias úteis (${wd.horas} h)</b> pelo calendário da Config. ` : ''}Cada dia de ausência desconta <b>${num(hpd)} h</b> das horas provisionadas.${autoOpen ? ' Com busca ou filtro ativo, a lista aparece toda aberta.' : ' Clique num cliente ou projeto para abrir.'}</p>
+    ${rows.length ? `<div class="filters adj-rep"><span class="adj-rep-t">Replicar para todos os ${plur(rows.length, 'profissional da lista', 'profissionais da lista')}</span>
+      <label class="field">Provisionado (h)<input class="hin" id="adj-rep-hp" type="number" min="0" step="0.5" inputmode="decimal" placeholder="—"></label>
+      <label class="field">Executado (h)<input class="hin" id="adj-rep-he" type="number" min="0" step="0.5" inputmode="decimal" placeholder="—"></label>
+      <button class="btn sm" data-act="adjReplicate">Replicar para todos</button>
+      <span class="muted adj-rep-h">Preencha um campo ou os dois. As horas entram como ajuste pendente: confira e clique em Aplicar.</span></div>` : ''}</section>
   <section class="card" style="padding:0"><div class="tbl-wrap tall"><table class="tree"><thead><tr><th>Cliente / projeto / profissional</th><th class="n">Provisionado</th><th class="n">Executado atual</th><th class="n">Dias ausência</th><th class="n">Executado novo</th><th class="n">Diferença</th><th>Motivo</th><th>Observação</th><th class="n">Bruto</th><th class="n">MB</th></tr></thead>
     <tbody id="adj-body">${body || '<tr><td colspan="10" class="empty">Nenhum profissional neste mês com os filtros escolhidos</td></tr>'}</tbody>
     ${rows.length ? `<tfoot><tr class="tot" data-gk="__all"><td>Total (${plur(tree.size, 'cliente', 'clientes')}, ${plur(rows.length, 'profissional', 'profissionais')})</td>${totCells(all)}</tr></tfoot>` : ''}</table></div></section>
@@ -2205,6 +2237,7 @@ const A = {
   adjExpand: () => { const o = S.adj.open || (S.adj.open = new Set()); adjRows().forEach(r => { o.add('c:' + r.c.name); o.add('p:' + r.c.name + '|' + (r.p ? r.p.name : r.a.project)); }); render(); },
   adjCollapse: () => { S.adj.open = new Set(); render(); },
   adjDiscard: () => { S.adj.draft = {}; render(); },
+  adjReplicate: () => adjReplicate(),
   connect: () => connectFolder(),
   reconnect: () => reconnect(),
   forget: () => forgetConn(),
@@ -3474,6 +3507,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRowMenu
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.modal && S.modal.kind !== 'who' && !S.modal.first) A.close();
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-act="adjToggle"]')) { e.preventDefault(); const k = e.target.dataset.k; A.adjToggle(e.target, e); setTimeout(() => { const n = [...document.querySelectorAll('tr[data-act="adjToggle"]')].find(x => x.dataset.k === k); if (n) n.focus(); }, 0); }
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('#adj-rep-hp,#adj-rep-he')) { e.preventDefault(); adjReplicate(); return; }
   if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-he],[data-hp],[data-days]')) {
     e.preventDefault(); const attr = e.target.matches('[data-he]') ? '[data-he]' : e.target.matches('[data-hp]') ? '[data-hp]' : '[data-days]';
     const all = [...document.querySelectorAll(attr)]; const i = all.indexOf(e.target); const nx = all[i + (e.shiftKey ? -1 : 1)]; if (nx) { nx.focus(); nx.select(); }
