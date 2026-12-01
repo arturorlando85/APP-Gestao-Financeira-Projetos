@@ -122,7 +122,7 @@ pre { font-family: var(--mono); font-size: 8pt; line-height: 1.6; background: va
     </div>
     <div class="meta">
       <b>PARA</b><span>Novas PODs: Operations, Business e Delivery Managers e Delivery Leaders</span>
-      <b>VERSÃO</b><span>1.3 · novembro de 2026</span>
+      <b>VERSÃO</b><span>1.4 · dezembro de 2026</span>
       <b>PACOTE</b><span>Pasta Financeiro: app (HTML), Database.xlsx, Config.xlsx, este guia e LEIA-ME</span>
       <b>DA GESTÃO</b><span>Planilha DRP (ex.: DRP AIR BR V20260925.xlsx), sempre na versão mais atual</span>
     </div>
@@ -147,7 +147,7 @@ pre { font-family: var(--mono); font-size: 8pt; line-height: 1.6; background: va
     <tr><td class="k">Dashboard</td><td>4 visões prontas (executiva, rentabilidade, time e horas, contratos), filtros por período e dimensão e pontos de atenção automáticos. O layout pode ser personalizado.</td></tr>
     <tr><td class="k">Projetos</td><td>Cria clientes, projetos e contratos. Cada cliente novo ganha a sua aba de billing <code>BL_&lt;cliente&gt;</code>.</td></tr>
     <tr><td class="k">Time e alocação</td><td>Alocação mensal por profissional, com ratecard e custo sugeridos pelo DRP conforme o ano do mês.</td></tr>
-    <tr><td class="k">Ajuste de horas</td><td>Ajuste mensal das horas executadas, com o motivo gravado na coluna Obs.</td></tr>
+    <tr><td class="k">Ajuste de horas</td><td>Ajuste mensal das horas provisionadas e executadas, com o motivo gravado na coluna Obs.</td></tr>
     <tr><td class="k">Uso em equipe</td><td>Trava de edição (uma pessoa edita por vez), gravação automática, backups e detecção de alterações feitas por fora.</td></tr>
   </table>
   <h3>Quem faz o quê</h3>
@@ -245,7 +245,7 @@ pre { font-family: var(--mono); font-size: 8pt; line-height: 1.6; background: va
   <figure><img src="img/alloc.png" alt="Formulário de alocação"><figcaption>Adicionar profissional · valores padrão vindos do DRP (dados fictícios)</figcaption></figure>
   <ul>
     <li><b>Replicar mês</b> copia todas as alocações de um mês para outro. Para meses futuros, deixe marcado "Horas executadas = horas provisionadas".</li>
-    <li><b>Ajuste de horas</b> (menu lateral) corrige as horas executadas do mês, agrupadas por cliente › projeto › profissional. O motivo vai para a coluna Obs.</li>
+    <li><b>Ajuste de horas</b> (menu lateral) corrige as horas <b>provisionadas</b> e <b>executadas</b> do mês, agrupadas por cliente › projeto › profissional. Dias de ausência descontam do provisionado; o motivo e a troca de horas vão para a coluna Obs. Mudar só o provisionado não altera o faturamento, que segue as horas executadas.</li>
   </ul>
 </section>
 
