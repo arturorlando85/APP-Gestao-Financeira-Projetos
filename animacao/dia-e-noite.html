@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dia e Noite – animação vetorial</title>
+<style>
+  :root { --ciclo: 12s; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center;
+         background:#1b1f2a; font-family:system-ui, sans-serif; color:#eee; gap:14px; }
+  svg { width:min(96vw, 900px); height:auto; border-radius:16px; box-shadow:0 10px 40px #0008; }
+  button { background:#ffb703; border:0; border-radius:999px; padding:10px 22px; font-size:15px; font-weight:600; cursor:pointer; }
+  .pausado * { animation-play-state: paused !important; }
+
+  /* Ciclo dia/noite */
+  .ceu-noite { animation: noite var(--ciclo) linear infinite; }
+  @keyframes noite { 0%,18%{opacity:0} 32%,68%{opacity:1} 82%,100%{opacity:0} }
+
+  .estrelas { animation: noite var(--ciclo) linear infinite; }
+  .estrela { animation: piscar 1.6s ease-in-out infinite alternate; }
+  .estrela:nth-child(2n){ animation-delay:.5s } .estrela:nth-child(3n){ animation-delay:1s }
+  @keyframes piscar { from{opacity:.3} to{opacity:1} }
+
+  .astros { transform-box:view-box; transform-origin:400px 470px; animation: girar var(--ciclo) linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .raios { transform-box:fill-box; transform-origin:center; animation: girar 8s linear infinite; }
+
+  .paisagem { animation: escurecer var(--ciclo) linear infinite; }
+  @keyframes escurecer { 0%,18%{filter:brightness(1)} 32%,68%{filter:brightness(.4) saturate(.7)} 82%,100%{filter:brightness(1)} }
+
+  .janela-luz { animation: noite var(--ciclo) linear infinite; }
+
+  /* Fumaça da chaminé */
+  .fumaca { animation: subir 3s ease-out infinite; transform-box:fill-box; transform-origin:center; }
+  .fumaca:nth-child(2){ animation-delay:1s } .fumaca:nth-child(3){ animation-delay:2s }
+  @keyframes subir { 0%{transform:translate(0,0) scale(.4); opacity:.8} 100%{transform:translate(25px,-90px) scale(1.6); opacity:0} }
+
+  /* Árvore balançando */
+  .copa { transform-box:view-box; transform-origin:620px 360px; animation: balancar 3s ease-in-out infinite alternate; }
+  @keyframes balancar { from{transform:rotate(-3deg)} to{transform:rotate(3deg)} }
+
+  /* Nuvens */
+  .nuvem { animation: vento 26s linear infinite; }
+  .nuvem.n2 { animation-duration: 38s; animation-delay:-15s; }
+  .nuvem.n3 { animation-duration: 32s; animation-delay:-24s; }
+  @keyframes vento { from{transform:translateX(-220px)} to{transform:translateX(1000px)} }
+
+  /* Pássaros */
+  .bando { animation: voar 14s linear infinite; }
+  @keyframes voar { from{transform:translate(900px,0)} to{transform:translate(-150px,-40px)} }
+  .asa { transform-box:fill-box; transform-origin:center; animation: bater .35s ease-in-out infinite alternate; }
+  .asa:nth-child(2){ animation-delay:.12s } .asa:nth-child(3){ animation-delay:.24s }
+  @keyframes bater { from{transform:scaleY(1)} to{transform:scaleY(-.6)} }
+
+  @media (prefers-reduced-motion: reduce) { svg * { animation-duration: 0s !important; } }
+</style>
+</head>
+<body>
+<svg id="cena" viewBox="0 0 800 450" role="img" aria-label="Casinha no campo passando do dia para a noite">
+  <defs>
+    <linearGradient id="gDia" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5ec4ff"/><stop offset="1" stop-color="#c9ecff"/>
+    </linearGradient>
+    <linearGradient id="gNoite" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b1033"/><stop offset="1" stop-color="#3a2f6b"/>
+    </linearGradient>
+    <radialGradient id="gSol"><stop offset=".6" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9f1c"/></radialGradient>
+    <radialGradient id="gBrilho"><stop offset="0" stop-color="#fff6b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff6b0" stop-opacity="0"/></radialGradient>
+    <radialGradient id="gLuz"><stop offset="0" stop-color="#ffd54f" stop-opacity=".35"/><stop offset="1" stop-color="#ffd54f" stop-opacity="0"/></radialGradient>
+    <g id="nuvem">
+      <ellipse cx="0" cy="0" rx="45" ry="22" fill="#fff"/>
+      <circle cx="-22" cy="-12" r="20" fill="#fff"/>
+      <circle cx="12" cy="-20" r="26" fill="#fff"/>
+    </g>
+  </defs>
+
+  <!-- Céu -->
+  <rect width="800" height="450" fill="url(#gDia)"/>
+  <rect class="ceu-noite" width="800" height="450" fill="url(#gNoite)"/>
+
+  <!-- Estrelas -->
+  <g class="estrelas" fill="#fff">
+    <circle class="estrela" cx="80" cy="60" r="2"/><circle class="estrela" cx="160" cy="120" r="1.5"/>
+    <circle class="estrela" cx="250" cy="40" r="2.2"/><circle class="estrela" cx="330" cy="150" r="1.4"/>
+    <circle class="estrela" cx="470" cy="70" r="2"/><circle class="estrela" cx="540" cy="30" r="1.6"/>
+    <circle class="estrela" cx="610" cy="110" r="2.3"/><circle class="estrela" cx="700" cy="55" r="1.5"/>
+    <circle class="estrela" cx="760" cy="140" r="2"/><circle class="estrela" cx="40" cy="170" r="1.5"/>
+  </g>
+
+  <!-- Sol e lua (giram em torno do horizonte) -->
+  <g class="astros">
+    <g transform="translate(400 130)">
+      <circle r="80" fill="url(#gBrilho)"/>
+      <g class="raios" stroke="#ffc300" stroke-width="5" stroke-linecap="round">
+        <line x1="0" y1="-62" x2="0" y2="-48"/><line x1="0" y1="62" x2="0" y2="48"/>
+        <line x1="-62" y1="0" x2="-48" y2="0"/><line x1="62" y1="0" x2="48" y2="0"/>
+        <line x1="-44" y1="-44" x2="-34" y2="-34"/><line x1="44" y1="44" x2="34" y2="34"/>
+        <line x1="-44" y1="44" x2="-34" y2="34"/><line x1="44" y1="-44" x2="34" y2="-34"/>
+      </g>
+      <circle r="38" fill="url(#gSol)"/>
+    </g>
+    <g transform="translate(400 810) rotate(180)">
+      <circle r="60" fill="#e8ecff" opacity=".15"/>
+      <circle r="32" fill="#f1f3ff"/>
+      <circle cx="-10" cy="-8" r="6" fill="#d3d8f0"/><circle cx="8" cy="10" r="8" fill="#d3d8f0"/><circle cx="12" cy="-12" r="4" fill="#d3d8f0"/>
+    </g>
+  </g>
+
+  <!-- Paisagem -->
+  <g class="paisagem">
+    <g class="nuvem n1" opacity=".95"><use href="#nuvem" x="0" y="80"/></g>
+    <g class="nuvem n2" opacity=".85"><use href="#nuvem" x="0" y="150" transform="scale(.8)"/></g>
+    <g class="nuvem n3" opacity=".9"><use href="#nuvem" x="0" y="60" transform="scale(1.2)"/></g>
+
+    <path d="M0 320 Q150 240 320 300 T640 280 T800 290 V450 H0Z" fill="#6fbf73"/>
+    <path d="M0 360 Q200 310 420 350 T800 340 V450 H0Z" fill="#4caf50"/>
+    <path d="M0 400 Q250 380 500 395 T800 390 V450 H0Z" fill="#388e3c"/>
+
+    <!-- Caminho -->
+    <path d="M300 450 Q330 400 290 372 L310 372 Q360 400 350 450Z" fill="#d7b98e"/>
+
+    <!-- Casa -->
+    <g>
+      <rect x="342" y="230" width="22" height="50" fill="#8d4b3a"/>
+      <rect x="230" y="285" width="150" height="95" fill="#f4e1c1"/>
+      <polygon points="215,290 305,225 395,290" fill="#d0473b"/>
+      <rect x="290" y="320" width="34" height="60" rx="3" fill="#8d5a3b"/>
+      <circle cx="317" cy="352" r="2.5" fill="#ffd166"/>
+      <rect id="j1" x="246" y="305" width="30" height="30" rx="3" fill="#9fd8ff" stroke="#fff" stroke-width="3"/>
+      <rect id="j2" x="336" y="305" width="30" height="30" rx="3" fill="#9fd8ff" stroke="#fff" stroke-width="3"/>
+    </g>
+
+    <!-- Árvore -->
+    <rect x="612" y="290" width="16" height="75" rx="4" fill="#7a4e2d"/>
+    <g class="copa">
+      <circle cx="620" cy="270" r="42" fill="#2e7d32"/>
+      <circle cx="590" cy="290" r="30" fill="#388e3c"/>
+      <circle cx="652" cy="292" r="30" fill="#388e3c"/>
+      <circle cx="606" cy="262" r="6" fill="#e63946"/><circle cx="640" cy="280" r="6" fill="#e63946"/><circle cx="596" cy="296" r="6" fill="#e63946"/>
+    </g>
+
+    <!-- Flores -->
+    <g fill="#ffd166"><circle cx="120" cy="410" r="5"/><circle cx="180" cy="425" r="5"/><circle cx="520" cy="415" r="5"/><circle cx="700" cy="420" r="5"/></g>
+    <g fill="#ff6b9a"><circle cx="150" cy="430" r="4"/><circle cx="560" cy="428" r="4"/><circle cx="740" cy="408" r="4"/></g>
+
+    <!-- Pássaros -->
+    <g class="bando" fill="none" stroke="#263238" stroke-width="3" stroke-linecap="round">
+      <path class="asa" d="M0 120 q8 -9 16 0 q8 -9 16 0"/>
+      <path class="asa" d="M40 105 q7 -8 14 0 q7 -8 14 0"/>
+      <path class="asa" d="M30 140 q6 -7 12 0 q6 -7 12 0"/>
+    </g>
+  </g>
+
+  <!-- Fumaça -->
+  <g fill="#e0e0e0">
+    <circle class="fumaca" cx="353" cy="222" r="10"/>
+    <circle class="fumaca" cx="353" cy="222" r="10"/>
+    <circle class="fumaca" cx="353" cy="222" r="10"/>
+  </g>
+
+  <!-- Luz das janelas à noite -->
+  <g class="janela-luz" fill="#ffd54f">
+    <rect x="248" y="307" width="26" height="26" rx="2"/>
+    <rect x="338" y="307" width="26" height="26" rx="2"/>
+    <ellipse cx="305" cy="330" rx="130" ry="60" fill="url(#gLuz)"/>
+  </g>
+</svg>
+<button id="btn">⏸ Pausar</button>
+<script>
+  const cena = document.getElementById('cena'), btn = document.getElementById('btn');
+  btn.onclick = () => { const p = cena.classList.toggle('pausado'); btn.textContent = p ? '▶ Continuar' : '⏸ Pausar'; };
+</script>
+</body>
+</html>
