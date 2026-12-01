@@ -122,7 +122,7 @@ pre { font-family: var(--mono); font-size: 8pt; line-height: 1.6; background: va
     </div>
     <div class="meta">
       <b>PARA</b><span>Novas PODs: Operations, Business e Delivery Managers e Delivery Leaders</span>
-      <b>VERSÃO</b><span>1.2 · novembro de 2026</span>
+      <b>VERSÃO</b><span>1.3 · novembro de 2026</span>
       <b>PACOTE</b><span>Pasta Financeiro: app (HTML), Database.xlsx, Config.xlsx, este guia e LEIA-ME</span>
       <b>DA GESTÃO</b><span>Planilha DRP (ex.: DRP AIR BR V20260925.xlsx), sempre na versão mais atual</span>
     </div>
@@ -223,7 +223,7 @@ pre { font-family: var(--mono); font-size: 8pt; line-height: 1.6; background: va
   <ol>
     <li>Com o app em modo edição, vá em <b>Projetos</b> e clique em <b>+ Novo projeto</b>.</li>
     <li>Em <b>Cliente</b>, escolha <b>+ Novo cliente…</b> e informe o nome. Deixe marcado <b>Criar aba de billing (BL_)</b>: é nela que ficam as alocações do cliente.</li>
-    <li>Informe o <b>nome do projeto</b> e o <b>Funding</b>: <i>Sim</i> torna o projeto isento de impostos.</li>
+    <li>Informe o <b>nome do projeto</b>, o <b>tipo de projeto</b> (Escopo Fechado, Time &amp; Material ou Staff Augmentation), a <b>Margem DRP</b> prevista na proposta e o <b>Funding</b>: <i>Sim</i> torna o projeto isento de impostos.</li>
     <li>Preencha o <b>contrato inicial</b>: nome da proposta, status, iStudio, datas e valor assinado. Ele é opcional, mas obrigatório para projeto isento.</li>
     <li>Clique em <b>Salvar</b>. Com <i>Gravar automaticamente</i> ligado, o app grava no Database e no Config na hora.</li>
   </ol>
@@ -252,25 +252,53 @@ pre { font-family: var(--mono); font-size: 8pt; line-height: 1.6; background: va
 <section class="page"><div class="ptop"><span>Internal</span><span>Gestão Financeira de Projetos · Guia do time</span></div><div class="pfoot"><span class="pn"></span><span>Internal</span></div>
   <div class="shead"><span class="lbl">05 / Time e alocação</span><span class="rule"></span><img src="img/airr-logo-black.svg" alt="AI/R"></div>
   <h2>A página do projeto mostra contrato, consumo e margem mês a mês</h2>
-  <figure><img src="img/proj.png" alt="Página do projeto"><figcaption>Página do projeto · contratos, financeiro mensal e time (dados fictícios)</figcaption></figure>
-  <div class="stats">
-    <div class="stat"><div class="n">R$ 120 mil</div><div class="c">valor assinado</div></div>
-    <div class="stat"><div class="n">R$ 27 mil</div><div class="c">consumido (bruto)</div></div>
-    <div class="stat"><div class="n">29,5%</div><div class="c">margem bruta</div></div>
+  <figure><img src="img/proj.png" alt="Página do projeto"><figcaption>Página do projeto · indicadores em três grupos, contratos e financeiro mensal (dados fictícios)</figcaption></figure>
+  <p>Os indicadores do topo se agrupam por tom de cinza. Passe o mouse no <b>i</b> de cada um para ver como o número é calculado.</p>
+  <div class="cards c3">
+    <div class="card g050"><span class="t">Contrato</span><p><b>Valor assinado</b> (soma dos contratos) e <b>Consumido</b> (bruto de todo o período), com o saldo embaixo.</p></div>
+    <div class="card g150"><span class="t">Ano do filtro</span><p><b>Líquido</b> e <b>Margem</b> do ano, já com os impostos do ano de cada mês.</p></div>
+    <div class="card g300"><span class="t">Projeção</span><p><b>Margem projetada</b> soma o saldo dos contratos Confirmado/Fechado, faturado no fim. <b>Margem DRP</b> é a prevista na proposta. Em Time &amp; Material e Staff Augmentation, a projetada fica em 0.</p></div>
   </div>
+  <p>No <b>Financeiro mensal</b>, o subtítulo diz de onde vêm os impostos (DRP, tabela do Database ou alíquota única do Config). As linhas de total trazem o total do projeto, o saldo não consumido e o total projetado.</p>
+</section>
+
+<section class="page"><div class="ptop"><span>Internal</span><span>Gestão Financeira de Projetos · Guia do time</span></div><div class="pfoot"><span class="pn"></span><span>Internal</span></div>
+  <div class="shead"><span class="lbl">05 / Time e alocação</span><span class="rule"></span><img src="img/airr-logo-black.svg" alt="AI/R"></div>
+  <h2>Na tabela do time, cada linha tem Editar à vista e as outras ações no ⋯</h2>
+  <figure><img src="img/team.png" alt="Tabela Time e alocação com o menu de ações aberto"><figcaption>Time e alocação · menu ⋯ aberto na primeira linha (dados fictícios)</figcaption></figure>
+  <table>
+    <tr><th style="width:32%">Na tabela</th><th>Como funciona</th></tr>
+    <tr><td class="k">Editar</td><td>Abre o formulário da alocação.</td></tr>
+    <tr><td class="k">⋯</td><td><b>Copiar para o mês seguinte</b> duplica a linha no próximo mês. <b>Excluir</b>, em vermelho, pede confirmação antes de apagar. Esc ou um clique fora fecham o menu.</td></tr>
+    <tr><td class="k">Cabeçalho</td><td>Clique no nome de uma coluna para ordenar; clique de novo para inverter. Em tabelas longas, os nomes das colunas ficam fixos enquanto você rola.</td></tr>
+    <tr><td class="k">Meses</td><td>Os botões de mês filtram a tabela; <b>Todos os meses</b> volta ao projeto inteiro.</td></tr>
+    <tr><td class="k">iStudio</td><td>Quando o projeto tem um só iStudio, ele aparece no subtítulo e a coluna some, para a tabela caber na tela.</td></tr>
+  </table>
+  <div class="note"><span class="t">Ações que apagam dados</span>Em todo o app, Excluir e Remover aparecem em vermelho e sempre pedem confirmação. Editar e as demais ações ficam na cor neutra.</div>
 </section>
 
 <!-- ============ 6. DASHBOARD ============ -->
 <section class="page"><div class="ptop"><span>Internal</span><span>Gestão Financeira de Projetos · Guia do time</span></div><div class="pfoot"><span class="pn"></span><span>Internal</span></div>
   <div class="shead"><span class="lbl">06 / Dashboard</span><span class="rule"></span><img src="img/airr-logo-black.svg" alt="AI/R"></div>
   <h2>Acompanhe receita, resultado e margem com filtros por ano, período e dimensão</h2>
-  <figure><img src="img/dash.png" alt="Dashboard"><figcaption>Visão executiva · indicadores, evolução mensal e cascata do resultado</figcaption></figure>
+  <figure><img src="img/dash.png" alt="Dashboard"><figcaption>Visão executiva · indicadores, evolução mensal e cascata do resultado (dados fictícios)</figcaption></figure>
   <ul>
     <li>Escolha <b>Ano</b> e <b>Período</b> (ano inteiro, acumulado, trimestre ou mês). Clicar numa barra filtra o restante.</li>
+    <li>Cada indicador mostra o valor do período, a variação contra o período anterior e um minigráfico do ano. Sem lançamentos no período anterior, um aviso acima dos indicadores diz isso uma vez só e eles mostram só o valor.</li>
     <li>Use as abas <b>Rentabilidade</b>, <b>Time e horas</b> e <b>Contratos</b> para outros recortes.</li>
-    <li><b>Personalizar</b> adiciona, remove e reorganiza widgets; o layout pode ser exportado em <code>.json</code> para o time.</li>
-    <li><b>Pontos de atenção</b> lista margem negativa ou baixa, contratos estourados ou perto do fim e alocações após o fim do contrato.</li>
   </ul>
+</section>
+
+<section class="page"><div class="ptop"><span>Internal</span><span>Gestão Financeira de Projetos · Guia do time</span></div><div class="pfoot"><span class="pn"></span><span>Internal</span></div>
+  <div class="shead"><span class="lbl">06 / Dashboard</span><span class="rule"></span><img src="img/airr-logo-black.svg" alt="AI/R"></div>
+  <h2>Pontos de atenção ocupa a largura inteira e mostra o que pede ação primeiro</h2>
+  <figure><img src="img/dash-atencao.png" alt="Ranking de clientes, contratos por status e pontos de atenção"><figcaption>Visão executiva · ranking de clientes, contratos por status e pontos de atenção (dados fictícios)</figcaption></figure>
+  <ul>
+    <li><b>Pontos de atenção</b> lista margem negativa ou baixa, contratos estourados ou perto do fim (inclusive "termina hoje") e alocações após o fim do contrato, em duas colunas. Clique num item para abrir o projeto.</li>
+    <li><b>Contratos por status</b> soma quantidade e valor assinado por status no ano fiscal, ao lado do ranking de clientes.</li>
+    <li><b>Personalizar</b> adiciona, remove, redimensiona e reorganiza widgets; o layout pode ser exportado em <code>.json</code> para o time.</li>
+  </ul>
+  <div class="note"><span class="t">Seu layout personalizado não muda</span>Quem já usava a Visão executiva no layout padrão recebe o novo arranjo sozinho. Uma visão que você já personalizou fica como está; para adotar o novo padrão, adicione os widgets em Personalizar.</div>
 </section>
 
 <!-- ============ 7. REGRAS ============ -->
@@ -339,7 +367,7 @@ Margem bruta    = resultado ÷ valor líquido</pre>
   </div>
   <h3>Gravação, backups e conflitos</h3>
   <ul>
-    <li><b>Gravar automaticamente</b> vem ligado. Desligado, as alterações acumulam até você clicar em <b>Salvar agora</b>.</li>
+    <li><b>Gravar automaticamente</b> vem ligado. Desligado, as alterações acumulam até você clicar em <b>Salvar agora</b>, que fica destacado enquanto houver alteração pendente. <b>Trocar pasta</b>, ao lado, conecta outra pasta Financeiro.</li>
     <li>Na primeira gravação de cada sessão, o app copia o Database e o Config para <code>_backups_safeharbor/</code>.</li>
     <li>Se o arquivo mudou por fora (alguém editou no Excel), o app pergunta: <b>Recarregar do arquivo</b> descarta suas alterações; <b>Sobrescrever</b> grava por cima, depois de um backup. Na dúvida, recarregue.</li>
   </ul>
