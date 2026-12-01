@@ -789,7 +789,9 @@ function adjRows() {
     && (!A.q || norm((r.a.fields['Profissional'] || '') + ' ' + (r.p ? r.p.name : r.a.project)).includes(norm(A.q))))
     .sort((a, b) => a.c.name.localeCompare(b.c.name) || String(a.p ? a.p.name : a.a.project).localeCompare(String(b.p ? b.p.name : b.a.project)) || String(a.a.fields['Profissional'] || '').localeCompare(String(b.a.fields['Profissional'] || '')));
 }
-function adjCalc(r, he) { const a = { ...r.a, fields: { ...r.a.fields, 'Horas Executadas': he } }; return C.calcAlloc(S.m, a, r.p ? r.p.trib : 'Tributado'); }
+function adjCalc(r, he, hp) { const f = { ...r.a.fields, 'Horas Executadas': he }; if (hp != null) f['Horas Provisionadas'] = hp; return C.calcAlloc(S.m, { ...r.a, fields: f }, r.p ? r.p.trib : 'Tributado'); }
+// provisionado em vigor numa linha do ajuste: o novo, se a pessoa alterou; senão, o da planilha
+const adjProv = (r, x) => x && x.hp != null ? x.hp : (+r.a.fields['Horas Provisionadas'] || 0);
 function viewHoras() {
   const d = derive(); const A = S.adj; if (!A.open) A.open = new Set();
   if (!A.month) A.month = d.months.includes(S.f.month) ? S.f.month : (d.months.includes(curMonth) ? curMonth : d.months[d.months.length - 1]);
@@ -820,7 +822,7 @@ function viewHoras() {
       body += prs.map(r => profRow(r)).join('');
     }
   }
-  return `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>Ajuste de horas</h1><p class="muted" style="margin:4px 0 0">Ajuste as horas executadas do mês (férias, folgas, imprevistos, hora extra). Ao aplicar, as horas e o motivo vão para a planilha, na coluna Obs.</p></div>
+  return `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h1>Ajuste de horas</h1><p class="muted" style="margin:4px 0 0">Ajuste as horas provisionadas e executadas do mês (férias, folgas, imprevistos, hora extra). Ao aplicar, as horas vão para a planilha e o motivo, para a coluna Obs.</p></div>
     <div class="row"><button class="btn sm" data-act="adjExpand">Expandir tudo</button><button class="btn sm" data-act="adjCollapse">Recolher tudo</button></div></div>
   <section class="card"><div class="filters">
     <label class="field">Mês<select data-adj="month">${d.months.map(mm => `<option value="${mm}"${mm === A.month ? ' selected' : ''}>${mLabel(mm)}</option>`).join('')}</select></label>
@@ -836,23 +838,23 @@ function viewHoras() {
 function groupTot(rs) {
   const A = S.adj; const o = { prov: 0, exe: 0, nv: 0, bruto: 0, liq: 0, res: 0, db: 0, dr: 0, pend: 0 };
   for (const r of rs) {
-    const prov = +r.a.fields['Horas Provisionadas'] || 0, exe = +r.a.fields['Horas Executadas'] || 0; const x = A.draft[r.a.id];
-    const k1 = x ? adjCalc(r, x.he) : r.k;
+    const x = A.draft[r.a.id]; const prov = adjProv(r, x), exe = +r.a.fields['Horas Executadas'] || 0;
+    const k1 = x ? adjCalc(r, x.he, x.hp) : r.k;
     o.prov += prov; o.exe += exe; o.nv += x ? x.he : exe; o.bruto += k1.bruto; o.liq += k1.liq; o.res += k1.res; o.db += k1.bruto - r.k.bruto; o.dr += k1.res - r.k.res; if (x) o.pend++;
   }
   return o;
 }
-const totCells = o => `<td class="n">${num(o.prov)}</td><td class="n">${num(o.exe)}</td><td></td><td class="n" data-t="nv">${num(o.nv)}</td><td class="n" data-t="diff">${diffTxt(o.nv - o.prov)}</td><td colspan="2" data-t="pend">${o.pend ? `<span class="chip acc">${plur(o.pend, 'ajuste pendente', 'ajustes pendentes')}</span>` : ''}</td><td class="n" data-t="bruto">${brl(o.bruto)}</td><td class="n" data-t="mb">${mbChip(o.liq ? o.res / o.liq : 0, !!o.liq)}</td>`;
+const totCells = o => `<td class="n" data-t="prov">${num(o.prov)}</td><td class="n">${num(o.exe)}</td><td></td><td class="n" data-t="nv">${num(o.nv)}</td><td class="n" data-t="diff">${diffTxt(o.nv - o.prov)}</td><td colspan="2" data-t="pend">${o.pend ? `<span class="chip acc">${plur(o.pend, 'ajuste pendente', 'ajustes pendentes')}</span>` : ''}</td><td class="n" data-t="bruto">${brl(o.bruto)}</td><td class="n" data-t="mb">${mbChip(o.liq ? o.res / o.liq : 0, !!o.liq)}</td>`;
 function groupRow(key, lvl, label, rs, open, sub, pid) {
   const o = groupTot(rs);
   return `<tr class="g${lvl}" data-gk="${esc(key)}" data-act="adjToggle" data-k="${esc(key)}" tabindex="0" aria-expanded="${open}">
     <td><span class="tw" style="padding-left:${lvl * 22}px"><span class="chev${open ? ' on' : ''}" aria-hidden="true">›</span><span><b>${esc(label)}</b> <span class="muted" style="font-size:12px;font-weight:400">${esc(sub)}</span>${lvl === 1 && pid ? ` <a href="#" data-act="open" data-id="${pid}" class="muted" style="font-size:12px;font-weight:400" title="Abrir projeto">abrir</a>` : ''}</span></span></td>${totCells(o)}</tr>`;
 }
 function profRow(r) {
-  const A = S.adj; const F = r.a.fields; const dr0 = A.draft[r.a.id]; const prov = +F['Horas Provisionadas'] || 0; const exe = +F['Horas Executadas'] || 0;
-  const nv = dr0 ? dr0.he : exe; const k1 = dr0 ? adjCalc(r, nv) : r.k; const fixed = r.a.brutoFixed != null;
+  const A = S.adj; const F = r.a.fields; const dr0 = A.draft[r.a.id]; const prov = adjProv(r, dr0); const exe = +F['Horas Executadas'] || 0;
+  const nv = dr0 ? dr0.he : exe; const k1 = dr0 ? adjCalc(r, nv, dr0.hp) : r.k; const fixed = r.a.brutoFixed != null;
   return `<tr data-row="${r.a.id}" class="leaf${dr0 ? ' chg' : ''}"><td><div style="padding-left:52px">${esc(F['Profissional'])}${fixed ? ' <span class="chip warn" title="Valor bruto fixo: ajustar horas não muda o faturamento">valor fixo</span>' : ''}<div class="muted" style="font-size:12px">${esc(F['Papel'] || '')}${F['Obs'] ? ' · ' + esc(String(F['Obs']).slice(0, 70)) : ''}</div></div></td>
-    <td class="n">${num(prov)}</td><td class="n muted">${num(exe)}</td>
+    <td class="n"><input class="hin" type="number" min="0" step="0.5" inputmode="decimal" data-hp="${r.a.id}" value="${prov}" aria-label="Horas provisionadas de ${esc(F['Profissional'])}"></td><td class="n muted">${num(exe)}</td>
     <td class="n"><input class="hin d" type="number" min="0" step="0.5" inputmode="decimal" data-days="${r.a.id}" value="${dr0 && dr0.days != null ? dr0.days : ''}" placeholder="0" aria-label="Dias de ausência de ${esc(F['Profissional'])}"></td>
     <td class="n"><input class="hin" type="number" min="0" step="0.5" inputmode="decimal" data-he="${r.a.id}" value="${nv}" aria-label="Horas executadas de ${esc(F['Profissional'])}"></td>
     <td class="n" data-diff>${diffTxt(nv - prov)}</td>
@@ -865,7 +867,7 @@ function refreshGroups(r) {
   const sets = [['c:' + ck, rows.filter(x => x.c.name === ck)], ['p:' + ck + '|' + pk, rows.filter(x => x.c.name === ck && (x.p ? x.p.name : x.a.project) === pk)], ['__all', rows]];
   for (const [key, rs] of sets) {
     const tr = [...document.querySelectorAll('[data-gk]')].find(x => x.dataset.gk === key); if (!tr) continue; const o = groupTot(rs);
-    tr.querySelector('[data-t="nv"]').innerHTML = num(o.nv); tr.querySelector('[data-t="diff"]').innerHTML = diffTxt(o.nv - o.prov);
+    tr.querySelector('[data-t="prov"]').innerHTML = num(o.prov); tr.querySelector('[data-t="nv"]').innerHTML = num(o.nv); tr.querySelector('[data-t="diff"]').innerHTML = diffTxt(o.nv - o.prov);
     tr.querySelector('[data-t="pend"]').innerHTML = o.pend ? `<span class="chip acc">${plur(o.pend, 'ajuste pendente', 'ajustes pendentes')}</span>` : '';
     tr.querySelector('[data-t="bruto"]').innerHTML = brl(o.bruto); tr.querySelector('[data-t="mb"]').innerHTML = mbChip(o.liq ? o.res / o.liq : 0, !!o.liq);
   }
@@ -878,26 +880,30 @@ function adjBar(n, db, dr) {
 }
 function adjTotals() {
   const rows = adjRows(); let db = 0, dr = 0;
-  for (const r of rows) { const x = S.adj.draft[r.a.id]; if (!x) continue; const k1 = adjCalc(r, x.he); db += k1.bruto - r.k.bruto; dr += k1.res - r.k.res; }
+  for (const r of rows) { const x = S.adj.draft[r.a.id]; if (!x) continue; const k1 = adjCalc(r, x.he, x.hp); db += k1.bruto - r.k.bruto; dr += k1.res - r.k.res; }
   return { db, dr };
 }
 function adjInput(el) {
-  const id = el.dataset.he || el.dataset.days || el.dataset.mot || el.dataset.note; const A = S.adj;
+  const id = el.dataset.he || el.dataset.hp || el.dataset.days || el.dataset.mot || el.dataset.note; const A = S.adj;
   const r = derive().rows.find(x => x.a.id === id); if (!r) return;
-  const prov = +r.a.fields['Horas Provisionadas'] || 0; const exe = +r.a.fields['Horas Executadas'] || 0;
+  const prov0 = +r.a.fields['Horas Provisionadas'] || 0; const exe = +r.a.fields['Horas Executadas'] || 0;
   const tr = el.closest('tr'); const heIn = tr.querySelector('[data-he]'); const dIn = tr.querySelector('[data-days]');
-  const cur = A.draft[id] || { he: exe, days: null, mot: '', note: '' };
-  if (el.dataset.days != null && el.dataset.days !== undefined && 'days' in el.dataset) {
+  const cur = A.draft[id] || { he: exe, hp: null, days: null, mot: '', note: '' };
+  const fromDays = dd => Math.max(0, Math.round((adjProv(r, cur) - dd * hoursPerDay(A.month)) * 100) / 100); // executado = provisionado − ausências
+  if ('days' in el.dataset) {
     const dd = el.value === '' ? null : Math.max(0, +el.value); cur.days = dd;
-    if (dd != null) { cur.he = Math.max(0, Math.round((prov - dd * hoursPerDay(A.month)) * 100) / 100); heIn.value = cur.he; if (!cur.mot) { cur.mot = 'Férias'; tr.querySelector('[data-mot]').value = 'Férias'; } }
+    if (dd != null) { cur.he = fromDays(dd); heIn.value = cur.he; if (!cur.mot) { cur.mot = 'Férias'; tr.querySelector('[data-mot]').value = 'Férias'; } }
     else { cur.he = exe; heIn.value = exe; }
+  } else if ('hp' in el.dataset) {
+    const v = el.value === '' ? 0 : Math.max(0, +el.value); cur.hp = v === prov0 ? null : v;
+    if (cur.days != null) { cur.he = fromDays(cur.days); heIn.value = cur.he; } // com dias de ausência, o executado acompanha o novo provisionado
   } else if ('he' in el.dataset) { cur.he = el.value === '' ? 0 : Math.max(0, +el.value); cur.days = null; dIn.value = ''; }
   else if ('mot' in el.dataset) cur.mot = el.value;
   else if ('note' in el.dataset) cur.note = el.value;
-  const changed = cur.he !== exe || cur.mot || cur.note;
+  const changed = cur.he !== exe || cur.hp != null || cur.mot || cur.note;
   if (changed) A.draft[id] = cur; else delete A.draft[id];
   tr.classList.toggle('chg', !!A.draft[id]);
-  const k1 = adjCalc(r, cur.he);
+  const prov = adjProv(r, cur); const k1 = adjCalc(r, cur.he, cur.hp);
   tr.querySelector('[data-diff]').innerHTML = diffTxt(cur.he - prov); tr.querySelector('[data-bruto]').innerHTML = brl(k1.bruto); tr.querySelector('[data-mb]').innerHTML = mbChip(k1.mb, !!k1.liq);
   const t = adjTotals(); document.getElementById('adj-bar').innerHTML = adjBar(Object.keys(A.draft).length, t.db, t.dr);
   refreshGroups(r);
@@ -908,14 +914,17 @@ function adjApply() {
   for (const id of ids) {
     const a = S.m.allocations.find(x => x.id === id); const x = A.draft[id]; if (!a) continue;
     const before = +a.fields['Horas Executadas'] || 0; const after = x.he;
+    const pBefore = +a.fields['Horas Provisionadas'] || 0; const pAfter = x.hp != null ? x.hp : pBefore;
     if (before !== after) a.fields['Horas Executadas'] = after;
+    if (pBefore !== pAfter) a.fields['Horas Provisionadas'] = pAfter;
     const parts = [];
     if (before !== after) parts.push(`${x.mot || 'Ajuste'} ${num(before)}→${num(after)}h${x.days ? ` (${num(x.days)} dia${x.days === 1 ? '' : 's'})` : ''}`);
-    else if (x.mot) parts.push(x.mot);
+    if (pBefore !== pAfter) parts.push(`${before === after && x.mot ? x.mot + ' ' : ''}Provisionado ${num(pBefore)}→${num(pAfter)}h`);
+    else if (before === after && x.mot) parts.push(x.mot);
     if (x.note) parts.push(x.note);
     if (parts.length) { const entry = `${parts.join(': ')} [${stamp}]`; a.fields['Obs'] = a.fields['Obs'] ? `${a.fields['Obs']} | ${entry}` : entry; }
     a.dirty = true;
-    items.push(`${a.fields['Profissional']} (${a.project}) ${num(before)}→${num(after)}h${x.mot ? ' · ' + x.mot : ''}`);
+    items.push(`${a.fields['Profissional']} (${a.project}) ${before !== after || pBefore === pAfter ? `${num(before)}→${num(after)}h` : ''}${pBefore !== pAfter ? `${before !== after ? ', ' : ''}provisionado ${num(pBefore)}→${num(pAfter)}h` : ''}${x.mot ? ' · ' + x.mot : ''}`);
   }
   A.draft = {};
   touch(`Ajuste de horas ${mLabel(A.month)}: ${plur(items.length, 'profissional', 'profissionais')} · ${items.slice(0, 4).join('; ')}${items.length > 4 ? '…' : ''}`);
@@ -2529,7 +2538,7 @@ document.addEventListener('change', e => {
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.adj === 'q') { S.adj.q = el.value; const pos = el.selectionStart; render(); const n = document.querySelector('[data-adj="q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
-  if (el.matches && el.matches('[data-he],[data-days],[data-note]')) { adjInput(el); return; }
+  if (el.matches && el.matches('[data-he],[data-hp],[data-days],[data-note]')) { adjInput(el); return; }
   if (el.dataset.bind === 'pf.q') { S.pf.q = el.value; const pos = el.selectionStart; render(); const n = document.querySelector('[data-bind="pf.q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
 });
 document.addEventListener('submit', e => { if (e.target.id === 'mform') { e.preventDefault(); submitModal(e.target); } });
@@ -2540,8 +2549,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeRowMenu
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.modal && S.modal.kind !== 'who' && !S.modal.first) A.close();
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('tr[data-act="adjToggle"]')) { e.preventDefault(); const k = e.target.dataset.k; A.adjToggle(e.target, e); setTimeout(() => { const n = [...document.querySelectorAll('tr[data-act="adjToggle"]')].find(x => x.dataset.k === k); if (n) n.focus(); }, 0); }
-  if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-he],[data-days]')) {
-    e.preventDefault(); const attr = e.target.matches('[data-he]') ? '[data-he]' : '[data-days]';
+  if (e.key === 'Enter' && e.target.matches && e.target.matches('[data-he],[data-hp],[data-days]')) {
+    e.preventDefault(); const attr = e.target.matches('[data-he]') ? '[data-he]' : e.target.matches('[data-hp]') ? '[data-hp]' : '[data-days]';
     const all = [...document.querySelectorAll(attr)]; const i = all.indexOf(e.target); const nx = all[i + (e.shiftKey ? -1 : 1)]; if (nx) { nx.focus(); nx.select(); }
   }
 });
