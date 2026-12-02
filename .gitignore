@@ -25,3 +25,9 @@ tests/out/
 .DS_Store
 Thumbs.db
 __pycache__/
+
+# pacote de migração para outra LLM: só os textos vão para o Git; as cópias são geradas por tools/gerar_pacote_llm.ps1
+/pacote-migracao-llm/codigo/
+/pacote-migracao-llm/planilhas-modelo/
+/pacote-migracao-llm/design-system/
+/pacote-migracao-llm/referencia/
