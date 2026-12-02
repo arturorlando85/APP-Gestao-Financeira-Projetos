@@ -345,7 +345,7 @@ th.act, td.act { position: sticky; right: 0; z-index: 1; background: var(--surfa
 /* Ajuste de horas: replicar as mesmas horas para a lista toda */
 .adj-rep { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); align-items: end; }
 .adj-rep-t { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .03em; align-self: center; }
-.adj-rep .hin { width: 96px; } .adj-rep-h { font-size: 12px; align-self: center; }
+.adj-rep .hin { width: 96px; } p.adj-rep-off { margin-bottom: 0; font-size: 13px; } .adj-rep-h { font-size: 12px; align-self: center; }
 .tbl-wrap.tall thead th { z-index: 2; } .tbl-wrap.tall thead th.act { z-index: 3; }
 tr.tot td.act { background: var(--surface); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1308,7 +1308,7 @@ const S = {
   pf: { q: '', client: '', status: '', only: 'todos' },
   teamMonth: 'all', changes: [], modal: null, toast: null, busy: null,
   db: null, user: null, dl: null, acl: [], log: [], aclPick: null, peopleHits: [],
-  adj: { month: '', client: '', q: '', only: 'todos', draft: {} },
+  adj: { month: '', client: '', proj: '', q: '', only: 'todos', draft: {} },
   src: null, autosave: (() => { try { return localStorage.getItem('sh-autosave') !== '0'; } catch (e) { return true; } })(),
   save: { state: 'idle', err: '', at: null, backup: null }, stored: null, fsBlocked: false,
 };
@@ -1700,7 +1700,7 @@ const MOTIVOS = ['Férias', 'Folga', 'Atestado', 'Feriado', 'Imprevisto', 'Entra
 function hoursPerDay(month) { const wd = S.m.workdays && S.m.workdays[+String(month).slice(5, 7)]; return wd && wd.dias ? wd.horas / wd.dias : 8; }
 function adjRows() {
   const d = derive(); const A = S.adj;
-  return d.rows.filter(r => r.month === A.month && canTeam(r.c.name) && (!A.client || r.c.name === A.client)
+  return d.rows.filter(r => r.month === A.month && canTeam(r.c.name) && (!A.client || r.c.name === A.client) && (!A.proj || (r.p ? r.p.name : r.a.project) === A.proj)
     && (!A.q || norm((r.a.fields['Profissional'] || '') + ' ' + (r.p ? r.p.name : r.a.project)).includes(norm(A.q))))
     .sort((a, b) => a.c.name.localeCompare(b.c.name) || String(a.p ? a.p.name : a.a.project).localeCompare(String(b.p ? b.p.name : b.a.project)) || String(a.a.fields['Profissional'] || '').localeCompare(String(b.a.fields['Profissional'] || '')));
 }
@@ -1717,6 +1717,7 @@ function adjReplicate() {
   const hp = val('adj-rep-hp'), he = val('adj-rep-he');
   if (hp == null && he == null) { toast('Informe as horas provisionadas, as executadas ou as duas para replicar.'); return; }
   if ([hp, he].some(v => v != null && !isFinite(v))) { toast('Use só números nas horas.'); return; }
+  if (!A.client || !A.proj) { toast('Escolha um cliente e um projeto para replicar horas.'); return; } // nunca replica para vários projetos de uma vez
   const rows = adjVisible(); if (!rows.length) { toast('Nenhum profissional na lista para replicar.'); return; }
   for (const r of rows) {
     const id = r.a.id; const prov0 = +r.a.fields['Horas Provisionadas'] || 0; const exe = +r.a.fields['Horas Executadas'] || 0;
@@ -1736,9 +1737,11 @@ function viewHoras() {
   const d = derive(); const A = S.adj; if (!A.open) A.open = new Set();
   if (!A.month) A.month = d.months.includes(S.f.month) ? S.f.month : (d.months.includes(curMonth) ? curMonth : d.months[d.months.length - 1]);
   const wd = S.m.workdays && S.m.workdays[+A.month.slice(5, 7)]; const hpd = hoursPerDay(A.month);
-  const rows = adjVisible();
+  let rows = adjVisible();
   const autoOpen = !!(A.q || A.only !== 'todos');
   const clients = [...new Set(d.rows.filter(r => r.month === A.month && canTeam(r.c.name)).map(r => r.c.name))].sort((a, b) => a.localeCompare(b));
+  const projs = A.client ? [...new Set(d.rows.filter(r => r.month === A.month && r.c.name === A.client).map(r => r.p ? r.p.name : r.a.project))].sort((a, b) => String(a).localeCompare(String(b))) : [];
+  if (A.proj && !projs.includes(A.proj)) { A.proj = ''; rows = adjVisible(); } // trocou o mês e o projeto não tem alocação nele
   const nDraft = Object.keys(A.draft).length;
   // agrupa cliente → projeto → profissionais
   const tree = new Map();
@@ -1765,10 +1768,12 @@ function viewHoras() {
   <section class="card"><div class="filters">
     <label class="field">Mês<select data-adj="month">${d.months.map(mm => `<option value="${mm}"${mm === A.month ? ' selected' : ''}>${mLabel(mm)}</option>`).join('')}</select></label>
     <label class="field">Cliente<select data-adj="client"><option value="">Todos que posso editar</option>${clients.map(c => `<option${c === A.client ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+    <label class="field">Projeto<select data-adj="proj"${A.client ? '' : ' disabled'}><option value="">${A.client ? 'Todos do cliente' : 'Escolha o cliente antes'}</option>${projs.map(x => `<option${x === A.proj ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
     <label class="field" style="flex:1;min-width:200px">Buscar<input type="search" data-adj="q" value="${esc(A.q)}" placeholder="Profissional ou projeto"></label>
     <label class="field">Mostrar<select data-adj="only"><option value="todos"${A.only === 'todos' ? ' selected' : ''}>Todos</option><option value="diverg"${A.only === 'diverg' ? ' selected' : ''}>Executado ≠ provisionado</option><option value="alterados"${A.only === 'alterados' ? ' selected' : ''}>Só os que alterei</option></select></label></div>
     <p class="muted" style="margin:10px 0 0;font-size:13px">${wd ? `${mLabel(A.month)} tem <b>${wd.dias} dias úteis (${wd.horas} h)</b> pelo calendário da Config. ` : ''}Cada dia de ausência desconta <b>${num(hpd)} h</b> das horas provisionadas.${autoOpen ? ' Com busca ou filtro ativo, a lista aparece toda aberta.' : ' Clique num cliente ou projeto para abrir.'}</p>
-    ${rows.length ? `<div class="filters adj-rep"><span class="adj-rep-t">Replicar para todos os ${plur(rows.length, 'profissional da lista', 'profissionais da lista')}</span>
+    ${!A.client || !A.proj ? `<p class="muted adj-rep adj-rep-off">Para replicar as mesmas horas para vários profissionais de uma vez, escolha um <b>cliente</b> e um <b>projeto</b>.</p>`
+    : rows.length ? `<div class="filters adj-rep"><span class="adj-rep-t">Replicar para ${rows.length === 1 ? 'o profissional' : `os ${rows.length} profissionais`} de ${esc(A.proj)} em ${mLabel(A.month)}</span>
       <label class="field">Provisionado (h)<input class="hin" id="adj-rep-hp" type="number" min="0" step="0.5" inputmode="decimal" placeholder="—"></label>
       <label class="field">Executado (h)<input class="hin" id="adj-rep-he" type="number" min="0" step="0.5" inputmode="decimal" placeholder="—"></label>
       <button class="btn sm" data-act="adjReplicate">Replicar para todos</button>
@@ -3469,7 +3474,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   const el = e.target;
-  if (el.dataset.adj && el.dataset.adj !== 'q') { S.adj[el.dataset.adj] = el.value; if (el.dataset.adj === 'month' && Object.keys(S.adj.draft).length) { toast('Ajustes pendentes de outro mês continuam guardados até aplicar ou descartar.'); } render(); return; }
+  if (el.dataset.adj && el.dataset.adj !== 'q') { S.adj[el.dataset.adj] = el.value; if (el.dataset.adj === 'client') S.adj.proj = ''; /* o projeto depende do cliente */ if (el.dataset.adj === 'month' && Object.keys(S.adj.draft).length) { toast('Ajustes pendentes de outro mês continuam guardados até aplicar ou descartar.'); } render(); return; }
   if (el.matches && el.matches('[data-mot]')) { adjInput(el); return; }
   if (el.dataset.bind === 'pf.q') return;
   if (el.dataset.bind) { const [o, k] = el.dataset.bind.split('.'); S[o][k] = el.value; if (o === 'f' && k === 'year') S.f.month = ''; if (o === 'f' && k === 'client') S.f.proj = ''; render(); return; }
