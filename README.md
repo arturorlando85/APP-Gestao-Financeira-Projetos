@@ -22,6 +22,10 @@ Frontend para o controle financeiro dos projetos do Safe Harbor GPOD. O app lê 
 
 A pasta precisa conter `Database*.xlsx` e `Config*.xlsx`, e deve ter também a planilha **DRP** da gestão (`DRP*.xlsx`, ex.: `DRP AIR BR V20260925.xlsx`). Toda vez que o app abre, ele confere o DRP, mostra a versão em uso e lembra de mantê-la atualizada; com mais de um DRP na pasta, usa o de versão mais recente (`Vaaaammdd` no nome). O app cria nela a pasta `_backups_safeharbor/` e o arquivo `_safeharbor.lock`.
 
+## Pacote para uma POD nova
+
+Baixe [`pacote-nova-pod/Pacote_Nova_POD_Gestao_Financeira.zip`](pacote-nova-pod/Pacote_Nova_POD_Gestao_Financeira.zip) e extraia. Ele traz a pasta **Financeiro** pronta: o app, o `Database.xlsx` e o `Config.xlsx` vazios, o guia do time em PDF e o LEIA-ME com os primeiros passos. A mesma pasta está aberta em [`pacote-nova-pod/Financeiro/`](pacote-nova-pod/Financeiro/). O DRP não vem no pacote: ele é fornecido pela gestão.
+
 ## Estrutura
 
 ```

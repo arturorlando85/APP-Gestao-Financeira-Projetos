@@ -6,19 +6,21 @@ Tudo fica dentro da pasta Financeiro
 Financeiro/
   Gestao_Financeira_Projetos.html      O app. Abra no Chrome ou no Edge para computador.
   Database.xlsx                        Base de dados vazia (contratos e abas de billing BL_).
-  Config.xlsx                          Regras: impostos, dias úteis e listas.
+  Config.xlsx                          Regras: dias úteis, listas, tipo e Margem DRP dos projetos.
   Guia_do_Time_Gestao_Financeira.pdf   Guia de uso para o time (padrão AI/R).
   LEIA-ME.txt                          Este arquivo.
 
 Não vem no pacote: a planilha DRP, fornecida pela gestão (ex.: DRP AIR BR V20260925.xlsx).
 Salve-a nesta mesma pasta. É dela que o app tira Innovation Studios, perfis, custos e
-ratecards (aba Custo Referência).
+ratecards (aba Custo Referência) e os impostos de cada ano (aba Parametro).
 
 Primeiros passos
 ----------------
+0. Se você recebeu o pacote em .zip, extraia: ele já traz a pasta "Financeiro" pronta.
 1. Copie a pasta "Financeiro" inteira para o SharePoint da POD.
 2. Salve dentro dela a versão mais atual do DRP. Deixe só um DRP na pasta.
-3. Abra o Config.xlsx no Excel, confirme a aba "Impostos" e revise "Dias Uteis". Feche o Excel.
+3. Abra o Config.xlsx no Excel e revise "Dias Uteis" (feriados locais). A aba "Impostos" só
+   vale sem DRP na pasta. Feche o Excel.
 4. Sincronize a pasta pelo OneDrive, abra o Gestao_Financeira_Projetos.html que está nela e
    clique em "Conectar pasta Financeiro", escolhendo esta mesma pasta.
    O app confere o DRP toda vez que é aberto e mostra a versão em uso.
