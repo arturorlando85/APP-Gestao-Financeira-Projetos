@@ -234,6 +234,9 @@ table.tree tr.g0:hover td { background: var(--gray-200); color: #000; } table.tr
 .av { border-radius: 0; }
 .lockbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 24px; background: var(--gray-050); color: #000; border-bottom: 1px solid var(--line); font-size: 13px; font-weight: 400; }
 .lockbar span { margin-right: auto; } .lockbar.mine { background: var(--pos-bg); color: var(--pos); } .lockbar.ro { background: var(--att-bg); color: var(--att); }
+[hidden] { display: none !important; }
+table.mini { width: 100%; border-collapse: collapse; font-size: 12px; margin: 4px 0 8px; } table.mini th, table.mini td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); } table.mini th { color: var(--muted); font-weight: 500; }
+.note.warn { border-left-color: var(--att); background: var(--att-bg); color: var(--att); }
 .lockbar .btn { border-color: currentColor; color: inherit; background: transparent; } .lockbar .btn.pri { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .brand .tg { fill: currentColor; }
 .welcome-head { display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 2px solid var(--rule); padding-bottom: 16px; }
@@ -1083,12 +1086,14 @@ details.rowmenu .rm { position: absolute; right: calc(100% + 4px); top: 50%; tra
     };
     const col1 = async name => (await table(name)).map(o => Object.values(o).find((v, i) => i > 0 && v != null)).filter(v => typeof v === 'string' && v.trim() && v !== '-');
     const names = { status: find(/^status da proposta$/), revenue: find(/^revenue state$/), perfis: find(/^perfis$/), periodo: find(/^periodo$/), bp: find(/^bp por cliente$/),
-      projetos: find(/^projetos$/), clientes: find(/^clientes x tabelas$/), dias: find(/^dias uteis$/), ph: find(/^powerhouse$/), impostos: find(/^impostos$/) };
+      projetos: find(/^projetos$/), clientes: find(/^clientes x tabelas$/), dias: find(/^dias uteis$/), ph: find(/^powerhouse$/), impostos: find(/^impostos$/), editores: find(/^editores$/) };
     const C = { zip, sheets, sst, names, buf };
     // listas
     if (names.status) m.lists.statusProposta = await col1(names.status);
     if (names.revenue) m.lists.revenue = await col1(names.revenue);
     if (names.ph) m.lists.powerhouse = await col1(names.ph);
+    // aba opcional "Editores": nomes de quem usa o app, para a trava e o diário (sem ela, o app usa os nomes do diário)
+    if (names.editores) m.lists.editores = await col1(names.editores);
     // perfis / ratecard
     if (names.perfis) {
       const P = await table(names.perfis); const key = (o, re) => Object.keys(o).find(k => re.test(norm(k)));
@@ -1269,7 +1274,7 @@ details.rowmenu .rm { position: absolute; right: calc(100% + 4px); top: 50%; tra
     return { sheet: sheetName, perfis, anos, istudios: uniq(perfis.map(p => p.istudio)), contratos: uniq(perfis.map(p => p.contrato)), impostos, impostosErro };
   }
 
-  const api = { load, loadConfig, loadDRP, exportConfig, exportXlsx, calcAlloc, projectOf, refreshTrib, taxRate, taxesFor, taxFactor, shiftFormula, norm, serialToISO, isoToSerial, BL_INPUT, PROP_FIELDS, nid };
+  const api = { load, loadConfig, loadDRP, exportConfig, exportXlsx, calcAlloc, projectOf, refreshTrib, taxRate, taxesFor, taxFactor, shiftFormula, norm, serialToISO, isoToSerial, BL_INPUT, BL_FIELDS, PROP_FIELDS, nid };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SHCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1306,6 +1311,7 @@ const S = {
   f: { year: '', client: '', month: '', period: 'ano', proj: '', ist: '', papel: '', sen: '', prof: '', ph: '', status: '', trib: '' },
   dash: null, dEdit: false, dq: {}, dOpen: {}, dMoreF: false, dDrag: null, dUndo: null,
   pf: { q: '', client: '', status: '', only: 'todos' },
+  hq: { q: '' }, hist: null, copies: { db: [], cfg: [] }, excelOpen: [], base: null, merge: null,
   teamMonth: 'all', changes: [], modal: null, toast: null, busy: null,
   db: null, user: null, dl: null, acl: [], log: [], aclPick: null, peopleHits: [],
   adj: { month: '', client: '', proj: '', q: '', only: 'todos', draft: {} },
@@ -1485,6 +1491,7 @@ const ICON = {
   dash: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1.5" y="1.5" width="5.5" height="7" rx="1"/><rect x="9" y="1.5" width="5.5" height="4" rx="1"/><rect x="9" y="7.5" width="5.5" height="7" rx="1"/><rect x="1.5" y="10.5" width="5.5" height="4" rx="1"/></svg>',
   proj: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 4.5h13v9h-13z"/><path d="M5.5 4.5V2.5h5v2"/></svg>',
   exp: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8m0 0 3-3m-3 3L5 7"/><path d="M2.5 11v2.5h11V11"/></svg>',
+  hist: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2.5 3h11M2.5 8h11M2.5 13h7"/></svg>',
   hrs: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
   ppl: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="6" cy="5" r="2.5"/><path d="M1.5 14c0-2.5 2-4 4.5-4s4.5 1.5 4.5 4"/><path d="M11 3a2.3 2.3 0 0 1 0 4.5M12.5 10c1.3.5 2 1.8 2 3.5"/></svg>',
 };
@@ -1498,7 +1505,7 @@ function render() {
   const roleTxt = { admin: 'Administrador', editor: 'Editor', leitura: 'Leitura' }[S.role];
   root.innerHTML = `<div class="app">
     <aside class="side"><div class="brand">${AIR_LOGO}<div class="prod"><b>Safe Harbor</b>Controle financeiro · GPOD</div></div>
-      ${nav('dashboard', 'dash', 'Dashboard')}${nav('projetos', 'proj', 'Projetos')}${canEditAny() ? nav('horas', 'hrs', 'Ajuste de horas') : ''}${canEditAny() ? nav('exportar', 'exp', 'Gerar planilha') : ''}
+      ${nav('dashboard', 'dash', 'Dashboard')}${nav('projetos', 'proj', 'Projetos')}${canEditAny() ? nav('horas', 'hrs', 'Ajuste de horas') : ''}${canEditAny() ? nav('exportar', 'exp', 'Gerar planilha') : ''}${S.src ? nav('historico', 'hist', 'Histórico') : ''}
       <div class="foot">${S.src ? `<span>Pasta <b>${esc(S.src.folder)}</b><br>${esc(S.src.name)} · ${esc(S.src.cfgName || '')}</span>` : ''}${S.drpInfo ? `<span><a href="#" data-act="drpInfo" style="color:inherit">${S.drp ? `DRP <b>${esc(drpVersionLabel(S.drpInfo))}</b>` : '<b>DRP não carregado</b>'}</a></span>` : ''}<span>Arquivos processados no seu navegador.</span><span class="internal">Internal</span></div></aside>
     <div class="main">
       <div class="top"><span class="file" title="${esc(S.src ? S.src.folder + ' / ' + S.fileName : S.fileName)}">${S.src ? '🔗' : '📄'} ${esc(S.src ? S.src.folder + ' / ' : '')}${esc(S.fileName)}</span>
@@ -1509,9 +1516,9 @@ function render() {
         <button class="btn ghost" data-act="swap">${S.src ? 'Trocar pasta' : 'Trocar arquivos'}</button>
         ${canEditAny() && !S.src ? `<button class="btn pri" data-act="go" data-v="exportar">Gerar planilha atualizada</button>` : ''}</div>
       ${S.src && S.save.state === 'error' ? `<div class="errs" style="margin:12px 24px 0">${esc(S.save.err)}</div>` : ''}
-      ${lockBanner()}
-      ${S.src && S.save.state === 'conflict' && !S.modal ? `<div class="note" style="margin:12px 24px 0">A planilha foi alterada fora do app desde a última leitura. <button class="btn sm" data-act="conflictOpen">Resolver</button></div>` : ''}
-      <div class="content">${S.view === 'dashboard' ? viewDash() : S.view === 'projetos' ? viewProjects() : S.view === 'projeto' ? viewProject() : S.view === 'exportar' ? viewExport() : S.view === 'horas' ? viewHoras() : viewPerfis()}</div>
+      ${lockBanner()}${copiesBanner()}
+      ${S.src && S.save.state === 'conflict' && !S.modal ? `<div class="note" style="margin:12px 24px 0">${S.merge ? `Você e outra versão do arquivo mudaram ${plur(S.merge.conflicts.length, 'o mesmo item', 'os mesmos itens')}: escolha qual versão fica.` : 'A planilha foi alterada fora do app desde a última leitura; ao gravar, o app junta as duas versões.'} <button class="btn sm" data-act="conflictOpen">Resolver</button></div>` : ''}
+      <div class="content">${S.view === 'dashboard' ? viewDash() : S.view === 'projetos' ? viewProjects() : S.view === 'projeto' ? viewProject() : S.view === 'exportar' ? viewExport() : S.view === 'horas' ? viewHoras() : S.view === 'historico' ? viewHist() : viewPerfis()}</div>
     </div></div>`;
   renderOverlays();
 }
@@ -1870,7 +1877,7 @@ function adjApply() {
     if (pBefore !== pAfter) parts.push(`${before === after && x.mot ? x.mot + ' ' : ''}Provisionado ${num(pBefore)}→${num(pAfter)}h`);
     else if (before === after && x.mot) parts.push(x.mot);
     if (x.note) parts.push(x.note);
-    if (parts.length) { const entry = `${parts.join(': ')} [${stamp}]`; a.fields['Obs'] = a.fields['Obs'] ? `${a.fields['Obs']} | ${entry}` : entry; }
+    if (parts.length) { const entry = `${parts.join(': ')} [${stamp}${myName() ? ' · ' + myName() : ''}]`; a.fields['Obs'] = a.fields['Obs'] ? `${a.fields['Obs']} | ${entry}` : entry; }
     a.dirty = true;
     items.push(`${a.fields['Profissional']} (${a.project}) ${before !== after || pBefore === pAfter ? `${num(before)}→${num(after)}h` : ''}${pBefore !== pAfter ? `${before !== after ? ', ' : ''}provisionado ${num(pBefore)}→${num(pAfter)}h` : ''}${x.mot ? ' · ' + x.mot : ''}`);
   }
@@ -1993,6 +2000,7 @@ function modalHtml() {
         <label class="field">Fator sobre o bruto<select name="mult">${[1, 1.5, 2, 2.5].map(v => `<option value="${v}"${(a ? a.mult : 1) === v ? ' selected' : ''}>${v === 1 ? 'Normal (×1)' : '×' + String(v).replace('.', ',')}</option>`).join('')}</select></label>
         <label class="field">Status da receita<select name="Status da Receita">${opt(L.revenue, F['Status da Receita'])}</select></label></div>
         <div id="rc-hint" class="note" hidden></div>
+        ${(() => { if (!a) return ''; const fw = rateFwdRows(p, a, a.fields['Mês de Execução']); return fw.length ? `<label class="row"><input type="checkbox" name="rateForward"> Aplicar este valor hora (R$/h) aos ${plur(fw.length, 'mês seguinte', 'meses seguintes')} de ${esc(a.fields['Profissional'])} neste projeto (${mLabel(fw[0].month)} a ${mLabel(fw[fw.length - 1].month)}). Horas e custo não mudam.</label>` : ''; })()}
         ${a && a.brutoFixed != null ? `<label class="row"><input type="checkbox" name="keepFixed" checked> Manter o valor bruto fixo de ${brl2(a.brutoFixed)} digitado na planilha (não segue horas × R$/h)</label>` : ''}
         ${a && a.costFormula && !a.costEdited ? '<div class="note">O custo/hora desta linha vem de uma fórmula na planilha (salário-base). Alterar o valor aqui substitui a fórmula.</div>' : ''}</fieldset>
       ${extras.length ? `<fieldset><legend>Campos extras da aba ${esc(md.sheet)}</legend><div class="fgrid">${extras.map(h => `<label class="field">${esc(h)}<input name="x:${esc(h)}" value="${esc(F[h] ?? '')}"${a && a.extraFormula ? ' disabled' : ''}></label>`).join('')}</div></fieldset>` : ''}
@@ -2033,8 +2041,33 @@ function modalHtml() {
         <div class="checks">${cl.map(c => `<label><input type="checkbox" name="pcl" value="${esc(c)}"${sel.has(norm(c)) ? ' checked' : ''}> ${esc(c)}</label>`).join('')}</div></div>
       <p class="muted" id="pcl-admin" style="margin:0"${isAdminRole(p.role) ? '' : ' hidden'}>Operations Manager e Business Manager acessam todos os clientes.</p>`);
   }
-  if (md.kind === 'lockName') return wrap('Seu nome para a trava de edição', `<p class="muted" style="margin:0">Enquanto você edita, as outras pessoas veem "<b>seu nome</b> está editando". Fica guardado só neste navegador; não é login nem perfil.</p>
-      <label class="field">Nome<input name="ename" value="${esc(myName())}" autocomplete="name"></label>`, 'Continuar');
+  if (md.kind === 'lockName') { const names = knownNames(); const cur = myName(); const other = !names.length || (cur && !names.includes(cur));
+    return wrap('Seu nome no app', `<p class="muted" style="margin:0">Enquanto você edita, as outras pessoas veem "<b>seu nome</b> está editando", e cada gravação fica no histórico com ele. Escolha na lista para não aparecer de dois jeitos. Fica guardado só neste navegador; não é login.</p>
+      ${names.length ? `<label class="field">Nome<select name="esel" data-act-change="esel">${names.map(n => `<option${n === cur ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="__outro"${other ? ' selected' : ''}>Outro nome…</option></select></label>` : ''}
+      <label class="field" id="ename-wrap"${other ? '' : ' hidden'}>${names.length ? 'Seu nome completo' : 'Nome completo'}<input name="ename" value="${esc(other ? cur : '')}" autocomplete="name" placeholder="ex.: Maria Souza"></label>
+      <label class="field">Este computador (opcional)<input name="edev" value="${esc(deviceName())}" placeholder="ex.: Notebook do escritório" maxlength="40"></label>
+      <p class="muted" style="margin:0">A lista vem da aba <b>Editores</b> do Config, se existir, e dos nomes que já gravaram pelo app.</p>`, 'Continuar'); }
+  const diffTbl = (rows, la, lb) => rows.length ? `<table class="mini"><thead><tr><th>Campo</th><th>${la}</th><th>${lb}</th></tr></thead><tbody>${rows.map(([h, a, b]) => `<tr><td>${esc(h)}</td><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table>` : '';
+  if (md.kind === 'merge') { const r = S.merge; if (!r) return '';
+    return wrap('Mesclar com a versão atual do arquivo', `<p style="margin:0">Enquanto você editava, <b>${esc(S.src.name)}</b> foi gravado de novo (por outra pessoa, pelo Excel ou pela sincronização). ${r.apply.length ? `${plur(r.apply.length, 'alteração sua não conflita e vai ser aplicada', 'alterações suas não conflitam e vão ser aplicadas')} sobre a versão atual. ` : ''}${r.incoming ? `${plur(r.incoming, 'alteração feita fora desta sessão é mantida', 'alterações feitas fora desta sessão são mantidas')}. ` : ''}Nos itens abaixo, os dois lados mudaram a mesma coisa: escolha qual versão fica.</p>
+      <div class="row"><button type="button" class="btn sm" data-act="mergeAll" data-v="mine">Ficar com todas as minhas</button><button type="button" class="btn sm" data-act="mergeAll" data-v="file">Ficar com todas do arquivo</button></div>
+      ${r.conflicts.map((c, i) => `<fieldset><legend>${esc(itemLabel(c.mv || c.tv || c.bv))}</legend>
+        ${!c.mv ? '<p class="muted" style="margin:0">Você <b>excluiu</b> este item; no arquivo ele foi alterado.</p>' : !c.tv ? '<p class="muted" style="margin:0">Você alterou este item; no arquivo ele foi <b>excluído</b>.</p>' : diffTbl(itemDiff(c.mv, c.tv), 'Sua versão', 'Versão do arquivo')}
+        <div class="row"><label><input type="radio" name="m${i}" value="mine"> ${!c.mv ? 'Excluir (minha versão)' : 'Minha versão'}</label><label><input type="radio" name="m${i}" value="file"> ${!c.tv ? 'Manter excluído (arquivo)' : 'Versão do arquivo'}</label></div></fieldset>`).join('')}`, 'Mesclar e gravar'); }
+  if (md.kind === 'drift') return wrap('O arquivo voltou para uma versão anterior', `<p style="margin:0">Pelo diário de alterações, ${plur(md.drift.length, 'item gravado pelo app voltou', 'itens gravados pelo app voltaram')} ao que eram antes em <b>${esc(S.src.name)}</b>. Normalmente isso acontece quando o Excel, ou a sincronização do OneDrive, grava por cima uma versão que estava aberta antes.</p>
+      ${md.drift.map((d, i) => `<fieldset><legend><label><input type="checkbox" name="d${i}" checked> ${esc(itemLabel(d.op.depois || d.op.antes))}</label></legend>
+        <p class="muted" style="margin:0 0 6px">Gravado por ${esc(d.e.by || '—')} em ${new Date(d.e.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}: ${d.op.op === 'add' ? 'incluído; hoje não está no arquivo.' : d.op.op === 'del' ? 'excluído; voltou para o arquivo.' : 'alterado; o arquivo está com o valor anterior.'}</p>
+        ${d.op.op === 'upd' ? diffTbl(itemDiff(d.op.antes, d.op.depois), 'No arquivo agora', 'Gravado pelo app') : ''}</fieldset>`).join('')}
+      <p class="muted" style="margin:0"><b>Restaurar</b> grava de novo os itens marcados com o valor do diário. Os desmarcados ficam como estão no arquivo e não são perguntados de novo.</p>`, 'Restaurar marcados');
+  if (md.kind === 'copy') {
+    if (!md.isDb) return wrap('Cópia de conflito do Config', `<p style="margin:0">O OneDrive criou <b>${esc(md.name)}</b>. O app não compara cópias do Config: confira no Excel se ela tem algo que falta no ${esc(S.src.cfgName || 'Config')} (tipo e margem DRP dos projetos, clientes) e depois arquive.</p>
+      <div class="row"><button type="button" class="btn" data-act="copyArchive" data-n="${esc(md.name)}">Arquivar a cópia em _backups_safeharbor</button></div>`, 'Fechar');
+    return wrap('Cópia de conflito do OneDrive', `<p style="margin:0">O OneDrive criou <b>${esc(md.name)}</b>${md.at ? ` (gravada em ${new Date(md.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})` : ''} porque não conseguiu juntar duas versões. ${md.rows.length ? `Ela tem ${plur(md.rows.length, 'item', 'itens')} diferente${md.rows.length === 1 ? '' : 's'} do arquivo principal. Marque o que deve ser trazido para ${esc(S.src.name)}.` : 'Ela não tem nada que falte no arquivo principal: pode arquivar.'}</p>
+      ${md.rows.map((x, i) => `<fieldset><legend><label><input type="checkbox" name="c${i}"${x.kind === 'novo' ? ' checked' : ''}> ${esc(itemLabel(x.v))}</label></legend>
+        ${x.kind === 'novo' ? '<p class="muted" style="margin:0">Só existe na cópia.</p>' : diffTbl(itemDiff(x.cur, x.v), 'Arquivo principal', 'Cópia')}</fieldset>`).join('')}
+      <p class="muted" style="margin:0">Itens que só existem no arquivo principal não aparecem aqui: eles ficam como estão.</p>
+      <div class="row"><button type="button" class="btn" data-act="copyArchive" data-n="${esc(md.name)}">Arquivar a cópia em _backups_safeharbor</button></div>`, md.rows.length ? 'Trazer marcados' : 'Fechar');
+  }
   if (md.kind === 'drp') {
     const i = S.drpInfo || { missing: true }; const age = drpAgeDays(i);
     const where = S.src ? `na pasta <b>${esc(S.src.folder)}</b>` : 'entre os arquivos enviados';
@@ -2235,7 +2268,12 @@ const A = {
   saveNow: () => saveNow(),
   lostRecover: () => { const md = S.modal; S.modal = null; const n = mergeLost(md.mo, md.L); render(); toast(plur(n, 'item recuperado', 'itens recuperados') + (S.src && S.autosave ? '; gravando na planilha…' : '; clique em Salvar agora')); },
   lostIgnore: async () => { const md = S.modal; S.modal = null; if (S.src) await idb.del('lastsave:' + S.src.name); renderOverlays(); },
-  conflictOpen: () => { S.modal = { kind: 'conflict' }; renderOverlays(); },
+  conflictOpen: () => { if (S.merge) { S.modal = { kind: 'merge' }; renderOverlays(); } else saveNow(); }, // sem mesclagem pronta: grava, e a gravação mescla
+  mergeAll: el => { document.querySelectorAll(`#mform input[type=radio][value="${el.dataset.v}"]`).forEach(i => { i.checked = true; }); },
+  copyOpen: el => copyOpen(el.dataset.n),
+  copyArchive: async el => { if (!(S.lock && S.lock.mine)) { toast('Clique em Editar para arquivar a cópia.'); return; } try { await copyArchive(el.dataset.n); S.modal = null; render(); toast('Cópia arquivada em _backups_safeharbor.'); } catch (e) { toast('Não consegui arquivar: ' + (e.message || e.name)); } },
+  histRefresh: () => { S.hist = null; render(); },
+  lockRename: () => openNameModal(null),
   conflictReload: async () => { S.modal = null; S.changes = []; await openFromFolder(S.src.dir, S.src.name); toast('Planilha recarregada do arquivo.'); },
   conflictOverwrite: () => { S.modal = null; renderOverlays(); saveNow(true); },
   pickFile: el => { const md = S.modal; const name = document.querySelector('input[name=pf]:checked'); S.modal = null; openFromFolder(md.dir, name ? name.value : md.pref); },
@@ -2243,6 +2281,12 @@ const A = {
   aclEdit: el => { S.modal = { kind: 'acl', id: el.dataset.id }; renderOverlays(); resolvePeople([el.dataset.id]); },
   aclDel: async el => { try { await S.db.collection('acl').doc(el.dataset.id).delete(); toast('Restrição removida'); } catch (e) { toast('Não foi possível remover: ' + (e.message || e.code)); } },
 };
+// Linhas do mesmo profissional, no mesmo cliente e projeto, em meses depois de "desde" (para replicar o R$/h).
+function rateFwdRows(p, a, desde) {
+  const nome = norm(a.fields['Profissional']);
+  return (derive().byProj.get(p.id) || []).filter(r => r.a !== a && r.a.sheet === a.sheet && norm(r.a.fields['Profissional']) === nome && r.month > desde)
+    .sort((x, y) => x.month < y.month ? -1 : x.month > y.month ? 1 : 0);
+}
 function cloneAlloc(a) { return { id: C.nid('a'), sheet: a.sheet, project: a.project, fields: { ...a.fields }, mult: a.mult, brutoFixed: a.brutoFixed ?? null, costFormula: false, orig: null, dirty: true }; }
 function makeSheet(c) {
   let base = ('BL_' + c.name.replace(/[\[\]:*?\/\\]/g, ' ').trim()).slice(0, 31); let nm = base, i = 2;
@@ -2330,8 +2374,11 @@ async function submitModal(form) {
     if (md.id) {
       const a = m.allocations.find(q => q.id === md.id);
       if (a.costFormula && toNum(o['Custo Profissional']) !== a.fields['Custo Profissional']) a.costEdited = true;
+      // "aplicar aos meses seguintes": só o R$/h, só este profissional, só este cliente e projeto
+      const fw = o.rateForward ? rateFwdRows(p, a, fields['Mês de Execução']) : [];
       Object.assign(a.fields, fields); a.mult = +o.mult || 1; a.dirty = true; if (a.brutoFixed != null && !o.keepFixed) a.brutoFixed = null;
-      touch(`Alocação editada: ${fields['Profissional']} · ${mLabel(fields['Mês de Execução'])} (${p.name})`);
+      fw.forEach(r => { r.a.fields['R$/H'] = fields['R$/H']; r.a.dirty = true; });
+      touch(`Alocação editada: ${fields['Profissional']} · ${mLabel(fields['Mês de Execução'])} (${p.name})` + (fw.length ? ` · R$/h ${brl2(fields['R$/H'])} aplicado a ${plur(fw.length, 'mês seguinte', 'meses seguintes')} (${mLabel(fw[0].month)} a ${mLabel(fw[fw.length - 1].month)})` : ''));
     } else {
       const months = []; let cur = fields['Mês de Execução']; const end = o.repeatTo ? o.repeatTo + '-01' : cur;
       while (cur <= end && months.length < 36) { months.push(cur); cur = addMonth(cur, 1); }
@@ -2350,9 +2397,39 @@ async function submitModal(form) {
     touch(`Mês replicado: ${p.name} · ${mLabel(o.from)} → ${mLabel(to)} (${src.length} linhas)`); S.teamMonth = to;
   } else if (md.kind === 'confirm') { const fn = md.onOk; S.modal = null; fn(); renderOverlays(); return; }
   else if (md.kind === 'lockName') {
-    const n = String(o.ename || '').trim(); if (!n) return showErrs(['Informe um nome.']);
-    try { localStorage.setItem('sh-editor-name', n); } catch (e) {}
-    const then = md.then; S.modal = null; renderOverlays(); if (then === 'request') requestEdit(); else acquireLock(true); return;
+    const names = knownNames(); const typed = !o.esel || o.esel === '__outro';
+    let n = String(typed ? o.ename || '' : o.esel).trim().replace(/\s+/g, ' '); if (!n) return showErrs(['Escolha seu nome na lista ou informe o nome completo.']);
+    if (typed) {
+      const same = names.find(k => plain(k) === plain(n)); if (same) n = same; // mesmo nome com outra grafia: usa o da lista
+      const first = plain(n).split(' ')[0]; const near = names.filter(k => plain(k) !== plain(n) && plain(k).split(' ')[0] === first);
+      if (!same && near.length && md.nearOk !== n) { md.nearOk = n; return showErrs([`Já existe ${near.map(x => `"${x}"`).join(', ')} na lista. Se for você, escolha na lista; se for outra pessoa, clique em Continuar de novo.`]); }
+    }
+    try { localStorage.setItem('sh-editor-name', n); localStorage.setItem('sh-device-name', String(o.edev || '').trim().slice(0, 40)); } catch (e) {}
+    const then = md.then; S.modal = null; renderOverlays(); if (then === 'request') requestEdit(); else if (then === 'acquire') acquireLock(true); else render(); return;
+  }
+  else if (md.kind === 'merge') {
+    const r = S.merge; if (!r) { S.modal = null; renderOverlays(); return; }
+    const miss = r.conflicts.filter((x, i) => !o['m' + i]); if (miss.length) return showErrs([`Escolha uma versão para ${plur(miss.length, 'item', 'itens')}.`]);
+    const chosen = r.conflicts.filter((x, i) => o['m' + i] === 'mine');
+    S.modal = null; finishMerge(r, chosen); render();
+    toast(`Mesclado: ${plur(chosen.length, 'item ficou', 'itens ficaram')} com a sua versão e ${plur(r.conflicts.length - chosen.length, 'item', 'itens')} com a do arquivo.`);
+    saveNow(); return;
+  }
+  else if (md.kind === 'drift') {
+    const pick = md.drift.filter((x, i) => o['d' + i]); const skip = md.drift.filter((x, i) => !o['d' + i]);
+    diaryAckAdd(skip.map(d => d.e.name + '|' + d.k)); S.modal = null; renderOverlays();
+    if (!pick.length) { toast('O arquivo foi mantido como está.'); return; }
+    if (!(S.lock && S.lock.mine) && !(await acquireLock(true))) { toast('Não foi possível pegar a edição; nada foi restaurado.'); return; }
+    driftRestore(pick); diaryAckAdd(pick.map(d => d.e.name + '|' + d.k)); render(); toast(plur(pick.length, 'item restaurado', 'itens restaurados') + (S.autosave ? '; gravando na planilha…' : '; clique em Salvar agora')); return;
+  }
+  else if (md.kind === 'copy') {
+    const pick = md.rows.filter((x, i) => o['c' + i]);
+    if (!pick.length) { S.modal = null; renderOverlays(); return; }
+    if (!(S.lock && S.lock.mine)) { S.modal = null; renderOverlays(); if (!(await acquireLock(true))) { toast('Não foi possível pegar a edição; nada foi incorporado.'); return; } }
+    const cur = itemsOf(S.m);
+    applyItems(S.m, pick.map(x => ({ k: x.k, mv: x.v, tref: cur.get(x.k) ? cur.get(x.k).ref : null, mref: null })));
+    S.modal = null; touch(`Incorporado da cópia de conflito ${md.name}: ${plur(pick.length, 'item', 'itens')}`); render();
+    toast(plur(pick.length, 'item incorporado', 'itens incorporados') + '. Depois de conferir, arquive a cópia.'); return;
   }
   else if (md.kind === 'person') {
     const name = String(o.pname || '').trim(); const role = o.prole; const clients = isAdminRole(role) ? [] : [].concat(o.pcl || []);
@@ -2489,9 +2566,10 @@ const isXlsx = n => /\.xlsx$/i.test(n) && !/^~\$/.test(n);
 const isDbName = n => /database/i.test(n), isCfgName = n => /config/i.test(n);
 const isDrpName = n => /(^|[^a-z])drp([^a-z]|$)/i.test(n) && !isDbName(n) && !isCfgName(n);
 async function findPair(dir) {
-  const files = []; for await (const [n, h] of dir.entries()) if (h.kind === 'file' && isXlsx(n)) files.push(n);
-  const pick = (re, exact) => files.find(f => f.toLowerCase() === exact) || files.find(f => re.test(f));
-  return { db: pick(/database/i, 'database.xlsx'), cfg: pick(/config/i, 'config.xlsx'), drps: files.filter(isDrpName), files };
+  const files = [], all = []; for await (const [n, h] of dir.entries()) if (h.kind === 'file') { all.push(n); if (isXlsx(n)) files.push(n); }
+  // nome exato primeiro; senão o mais curto (cópias de conflito do OneDrive têm sufixo, ex.: Database-NOMEDOPC.xlsx)
+  const pick = (re, exact) => files.find(f => f.toLowerCase() === exact) || files.filter(f => re.test(f)).sort((a, b) => a.length - b.length)[0];
+  return { db: pick(/database/i, 'database.xlsx'), cfg: pick(/config/i, 'config.xlsx'), drps: files.filter(isDrpName), files, all };
 }
 
 // ---------------- planilha DRP (da gestão; somente leitura) ----------------
@@ -2584,16 +2662,17 @@ async function openFromFolder(dir, _name, opts = {}) {
     const m = await C.load(await file.arrayBuffer()); await C.loadConfig(m, await cfile.arrayBuffer());
     await loadDrp(await drpFilesIn(dir, p.drps)); applyDrp(m);
     const keepView = S.m ? S.view : 'dashboard';
-    S.m = m; S.fileName = p.db; S.ver++; S.changes = []; S.adj.draft = {}; S.f.year = ''; S.f.month = '';
+    S.m = m; S.base = itemsOf(m); S.merge = null; S.fileName = p.db; S.ver++; S.changes = []; S.adj.draft = {}; S.f.year = ''; S.f.month = '';
     S.src = { dir, fh, name: p.db, lastModified: file.lastModified, size: file.size, folder: dir.name, cfh, cfgName: p.cfg, cfgLastModified: cfile.lastModified };
     S.save = { state: 'idle', err: '', at: null, backup: S.save.backup && S.save.backup.name === p.db ? S.save.backup : null };
     S.stored = { dir, name: p.db }; await idb.set('conn', { dir, name: p.db });
-    S.view = ['dashboard', 'projetos', 'exportar', 'horas'].includes(keepView) ? keepView : (keepView === 'projeto' ? 'projetos' : 'dashboard');
+    S.view = ['dashboard', 'projetos', 'exportar', 'horas', 'historico'].includes(keepView) ? keepView : (keepView === 'projeto' ? 'projetos' : 'dashboard');
   } catch (e) { console.error(e); toast('Não consegui ler a pasta ' + dir.name + ': ' + (e.message || e.name)); }
   S.busy = null; render();
-  if (S.src) { pruneBackups(S.src.dir); initLock(); }
+  if (S.src) { pruneBackups(S.src.dir); pruneDiary(S.src.dir); initLock(); await scanFolder(); }
   if (S.m && S.src && opts.checkStored !== false && !S.modal) await checkStoredSave(S.src.name);
   if (S.m) drpReminder();
+  if (S.m && S.src) diaryCheck();
 }
 let saveTimer = null, saveAgain = false;
 function scheduleSave(ms = 3500) { clearTimeout(saveTimer); S.save.state = 'pending'; saveTimer = setTimeout(() => { if (S.modal) return scheduleSave(1500); saveNow(); }, ms); }
@@ -2609,7 +2688,14 @@ async function saveNow(force = false) {
     const lk = await readLock(src.dir);
     if (!lk || lk.session !== SESSION) { setLockState(lk); S.save.state = 'error'; S.save.err = lk && lockFresh(lk) ? `${lk.holder} está editando agora. Suas alterações não foram gravadas; peça para editar e clique em Salvar agora.` : 'Você não está com a edição. Clique em Editar e depois em Salvar agora.'; render(); return; }
     const cur = await src.fh.getFile(); const ccur = src.cfh ? await src.cfh.getFile() : null;
-    if (!force && (cur.lastModified !== src.lastModified || (ccur && ccur.lastModified !== src.cfgLastModified))) { S.save.state = 'conflict'; paintSave(); S.modal = { kind: 'conflict' }; renderOverlays(); return; }
+    let incoming = 0;
+    if (!force && (cur.lastModified !== src.lastModified || (ccur && ccur.lastModified !== src.cfgLastModified))) {
+      // o arquivo mudou desde a leitura: mescla item a item antes de gravar
+      const r = await mergeWithFile(cur, ccur);
+      if (r.conflicts.length) { S.merge = r; S.save.state = 'conflict'; S.modal = { kind: 'merge' }; render(); return; }
+      finishMerge(r, []); incoming = r.incoming;
+    }
+    const before = S.base || new Map(); const wrote = itemsOf(S.m);
     const out = await C.exportXlsx(S.m); const cout = src.cfh && S.m.config ? await C.exportConfig(S.m) : null;
     if (!S.save.backup) { // backup dos dois arquivos como estavam, uma vez por sessão, em Financeiro/_backups_safeharbor
       const bdir = await src.dir.getDirectoryHandle('_backups_safeharbor', { create: true });
@@ -2624,6 +2710,13 @@ async function saveNow(force = false) {
     rememberSave(src.name, out);
     const after = await src.fh.getFile(); src.lastModified = after.lastModified; src.size = after.size;
     S.changes = S.changes.slice(nChanges); S.save.state = S.changes.length ? 'pending' : 'saved'; S.save.at = new Date();
+    S.base = wrote;
+    const ops = opsOf(before, wrote);
+    if (ops.length || items.length) await writeDiary(src.dir, { v: 1, at: new Date().toISOString(), by: myName() || 'Alguém', device: deviceLabel(), deviceId: deviceId(), session: SESSION, db: src.name, cfg: src.cfgName || null, dbModified: after.lastModified, items: items.slice(-60), ops });
+    if (incoming) toast(`${plur(incoming, 'alteração de outra pessoa foi incorporada', 'alterações de outras pessoas foram incorporadas')} antes de gravar.`);
+    // confere de novo daqui a 1 e 5 minutos: o Excel ou o OneDrive podem gravar uma versão antiga por cima
+    (S.verifyT || []).forEach(clearTimeout); S.verifyT = [60e3, 300e3].map(ms => setTimeout(verifyAfterSave, ms));
+    scanFolder();
     if (S.db && items.length) S.db.collection('log').add({ at: new Date().toISOString(), by: S.me || null, person: S.person ? S.person.name : null, summary: `${plur(items.length, 'alteração gravada', 'alterações gravadas')} em ${src.name}`, items: items.slice(-60) }).catch(() => {});
   } catch (e) {
     console.error(e); S.save.state = 'error';
@@ -2659,11 +2752,19 @@ async function checkExternal() {
         const L = lostItems(mo, S.m);
         if (L.n) { S.modal = { kind: 'overwritten', mo, L, at: S.save.at ? S.save.at.toISOString() : null, origin: 'live' }; }
         render(); if (!L.n) toast('A planilha foi alterada fora do app e foi recarregada.');
+        if (!S.modal) diaryCheck();
       }
-      else { S.save.state = 'conflict'; paintSave(); }
+      else if (S.modal || S.merge) { S.save.state = 'conflict'; paintSave(); }
+      else { // há alterações não gravadas: traz o que mudou no arquivo sem perder as suas
+        const r = await mergeWithFile(f, cf);
+        if (r.conflicts.length) { S.merge = r; S.save.state = 'conflict'; render(); }
+        else { finishMerge(r, []); render(); if (r.incoming) toast(`${plur(r.incoming, 'alteração de outra pessoa foi incorporada', 'alterações de outras pessoas foram incorporadas')}; as suas continuam pendentes.`); }
+      }
     }
-  } catch (e) { /* sem permissão no momento */ }
+    await scanFolder();
+  } catch (e) { console.warn(e); /* sem permissão no momento */ }
 }
+async function verifyAfterSave() { if (!S.src || S.save.state === 'saving') return; await checkExternal(); await diaryCheck({ now: true }); render(); }
 window.addEventListener('focus', checkExternal);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkExternal(); });
 
@@ -2726,6 +2827,270 @@ async function checkStoredSave(name) {
 }
 
 
+// ---------------- mesclagem item a item (o que foi lido × minha versão × versão atual do arquivo) ----------------
+// Cada cliente, projeto, contrato e alocação vira um item com chave estável. Ao gravar, se o arquivo mudou desde a
+// leitura (outra pessoa, sincronização atrasada do OneDrive, Excel), o app relê o arquivo e aplica por cima dele só
+// os itens que esta sessão mexeu. Conflito só quando o mesmo item mudou dos dois lados.
+const stable = v => v === undefined ? undefined : JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => (o[kk] = x[kk], o), {}) : x);
+let CALC_COLS = null;
+const calcCols = () => CALC_COLS || (CALC_COLS = new Set(C.BL_FIELDS.filter(h => !C.BL_INPUT.includes(h)).concat('Custo Total Profissional')));
+const filled = v => v != null && v !== '';
+// campos comparáveis de uma alocação (o que vem de fórmula fica com o Excel)
+const allocKeysOf = a => Object.keys(a.fields).filter(h => !calcCols().has(h) && !(a.extraFormula && !C.BL_INPUT.includes(h)) && !(h === 'Custo Profissional' && a.costFormula && !a.costEdited));
+const propKeysOf = x => [...C.PROP_FIELDS, 'Funding'].filter(h => !(h === 'Valor Assinado' && x.lFormula && !x.lEdited));
+function itemsOf(m) {
+  const out = new Map(); const cn = new Map(m.clients.filter(c => c.sheet).map(c => [c.sheet, c.name]));
+  const add = (k, v, ref) => { let n = 1; while (out.has(k + '#' + n)) n++; out.set(k + '#' + n, { v, s: stable(v), ref }); };
+  const pick = (src, keys) => { const f = {}; for (const h of keys) if (filled(src[h])) f[h] = src[h]; return f; };
+  for (const c of m.clients) if (c.sheet) add('c|' + norm(c.name), { t: 'c', name: c.name }, c);
+  const used = new Set([...m.allocations.map(a => norm(cn.get(a.sheet)) + '|' + norm(a.project)), ...m.proposals.map(x => norm(x.client || x.fields['Cliente']) + '|' + norm(x.fields['Projeto']))]);
+  for (const p of m.projects) { const k = norm(p.client) + '|' + norm(p.name);
+    if (!used.has(k) && !p.tipo && p.margemDrp == null) continue; // projeto vazio ainda não vai para o arquivo
+    add('j|' + k, { t: 'j', client: p.client, name: p.name, trib: m.hasFunding ? null : (p.trib || 'Tributado'), tipo: p.tipo || null, margemDrp: p.margemDrp ?? null }, p); }
+  for (const x of m.proposals) { const cl = x.client || x.fields['Cliente'];
+    add('p|' + [cl, x.fields['Projeto'], x.fields['Proposta']].map(norm).join('|'), { t: 'p', client: cl, f: pick(x.fields, propKeysOf(x)) }, x); }
+  for (const a of m.allocations) { const cl = cn.get(a.sheet);
+    add('a|' + [cl, a.project, a.fields['Profissional'], a.fields['Mês de Execução']].map(norm).join('|'), { t: 'a', client: cl, project: a.project, f: pick(a.fields, allocKeysOf(a)), mult: a.mult || 1, bf: a.brutoFixed ?? null }, a); }
+  return out;
+}
+// aplica itens (minha versão, ou a do diário/cópia) num modelo; mv ausente = excluir
+function applyItems(T, list) {
+  const keep = S.m; S.m = T; // makeSheet trabalha em S.m
+  try {
+    const order = { c: 0, j: 1, p: 2, a: 3 };
+    list = list.slice().sort((x, y) => order[x.k[0]] - order[y.k[0]]);
+    const ensureClient = name => {
+      let c = T.clients.find(x => norm(x.name) === norm(name));
+      if (!c) { c = { id: C.nid('c'), name, sheet: null, table: null, status: 'Ativo', isNew: true }; T.clients.push(c); }
+      if (!T.lists.clientes.some(n => norm(n) === norm(name))) T.lists.clientes.push(name);
+      if (!c.sheet) makeSheet(c); return c;
+    };
+    const findProj = (client, name) => T.projects.find(p => norm(p.client) === norm(client) && norm(p.name) === norm(name));
+    const ensureProj = (client, name) => findProj(client, name) || (T.projects.push({ id: C.nid('j'), client, name, trib: 'Tributado' }), T.projects[T.projects.length - 1]);
+    const clear = (obj, keys, v) => { for (const h of keys) if (!(h in v)) obj[h] = null; Object.assign(obj, v); };
+    const projDel = [];
+    for (const it of list) {
+      const v = it.mv, t = it.tref, ty = it.k[0];
+      if (ty === 'c') { if (v) ensureClient(v.name); continue; } // o app não exclui cliente
+      if (ty === 'j') {
+        if (!v) { if (t) projDel.push(t); continue; }
+        const p = t || ensureProj(v.client, v.name); if (!T.hasFunding && v.trib) p.trib = v.trib; p.tipo = v.tipo; p.margemDrp = v.margemDrp; continue;
+      }
+      if (ty === 'p') {
+        if (!v) { T.proposals = T.proposals.filter(x => x !== t); continue; }
+        if (t) { clear(t.fields, propKeysOf(t), v.f); t.dirty = true; if (it.mref && it.mref.lEdited) t.lEdited = true; }
+        else T.proposals.push({ id: C.nid('p'), client: v.client, fields: { ...v.f }, orig: null, dirty: true });
+        ensureProj(v.client, v.f['Projeto'] || ''); continue;
+      }
+      if (ty === 'a') {
+        if (!v) { T.allocations = T.allocations.filter(x => x !== t); continue; }
+        const c = ensureClient(v.client);
+        if (t) { if (it.mref && it.mref.costEdited) t.costEdited = true; clear(t.fields, allocKeysOf(t), v.f); t.project = v.project; t.mult = v.mult; t.brutoFixed = v.bf; t.dirty = true; }
+        else T.allocations.push({ id: C.nid('a'), sheet: c.sheet, project: v.project, fields: { ...v.f }, mult: v.mult, brutoFixed: v.bf, costFormula: false, orig: null, dirty: true });
+        ensureProj(v.client, v.project);
+      }
+    }
+    for (const p of projDel) {
+      const cl = T.clients.find(c => norm(c.name) === norm(p.client));
+      const busy = T.proposals.some(x => norm(x.client || x.fields['Cliente']) === norm(p.client) && norm(x.fields['Projeto']) === norm(p.name)) || (cl && T.allocations.some(a => a.sheet === cl.sheet && norm(a.project) === norm(p.name)));
+      if (!busy) T.projects = T.projects.filter(x => x !== p);
+    }
+    C.refreshTrib(T);
+  } finally { S.m = keep; }
+}
+// relê o arquivo e calcula a mesclagem com o que está em memória
+async function mergeWithFile(curFile, curCfg) {
+  const T = await C.load(await curFile.arrayBuffer()); if (curCfg) await C.loadConfig(T, await curCfg.arrayBuffer()); applyDrp(T);
+  const TB = itemsOf(T), M = itemsOf(S.m), B = S.base || TB;
+  const apply = [], conflicts = []; let incoming = 0;
+  for (const k of new Set([...B.keys(), ...M.keys(), ...TB.keys()])) {
+    const b = B.get(k), mi = M.get(k), t = TB.get(k); const bs = b && b.s, ms = mi && mi.s, ts = t && t.s;
+    if (ms === bs) { if (ts !== bs) incoming++; continue; } // só o arquivo mudou (ou nada): fica o do arquivo
+    if (ms === ts) continue; // os dois chegaram ao mesmo resultado
+    const it = { k, mv: mi && mi.v, mref: mi && mi.ref, tref: t && t.ref, tv: t && t.v, bv: b && b.v };
+    (ts === bs ? apply : conflicts).push(it);
+  }
+  return { T, TB, apply, conflicts, incoming, file: { lm: curFile.lastModified, size: curFile.size, clm: curCfg ? curCfg.lastModified : null } };
+}
+function finishMerge(r, chosen) {
+  const old = S.m; const M = itemsOf(old);
+  applyItems(r.T, r.apply.concat(chosen));
+  // projetos vazios criados nesta sessão (ainda sem contrato nem alocação) continuam na tela
+  for (const p of old.projects) if (!r.T.projects.some(x => norm(x.client) === norm(p.client) && norm(x.name) === norm(p.name)) && ![...M.values()].some(x => x.ref === p)) r.T.projects.push({ ...p });
+  // a tela guarda ids (projeto aberto, rascunho do Ajuste de horas): troca pelos ids do modelo novo
+  const N = itemsOf(r.T); const idMap = new Map(); for (const [k, x] of M) { const y = N.get(k); if (y) idMap.set(x.ref.id, y.ref.id); }
+  if (S.projId && idMap.has(S.projId)) S.projId = idMap.get(S.projId);
+  const d = {}; for (const id in S.adj.draft) d[idMap.get(id) || id] = S.adj.draft[id]; S.adj.draft = d;
+  S.m = r.T; S.base = r.TB; S.merge = null; if (S.save.state === 'conflict') S.save.state = S.changes.length ? 'pending' : 'idle';
+  S.src.lastModified = r.file.lm; S.src.size = r.file.size; if (r.file.clm != null) S.src.cfgLastModified = r.file.clm;
+  S.ver++;
+}
+// rótulos para as telas de conflito, diário e cópias
+function itemLabel(v) {
+  if (!v) return '';
+  if (v.t === 'a') return `Alocação · ${v.client} › ${v.project} › ${v.f['Profissional'] || '—'} · ${mLabel(v.f['Mês de Execução'])}`;
+  if (v.t === 'p') return `Contrato · ${v.client} › ${v.f['Projeto'] || '—'}${v.f['Proposta'] ? ' · ' + v.f['Proposta'] : ''}`;
+  if (v.t === 'j') return `Projeto · ${v.client} › ${v.name}`;
+  return `Cliente · ${v.name}`;
+}
+const FIELD_LBL = { mult: 'Fator', bf: 'Bruto fixo', trib: 'Tributação', tipo: 'Tipo de projeto', margemDrp: 'Margem DRP' };
+const fmtField = (h, x) => x == null || x === '' ? '—' : h === 'margemDrp' ? pct(x) : /Mês de Execução/.test(h) ? mLabel(x) : typeof x === 'number' ? num(x) : String(x);
+function itemDiff(a, b) { // [campo, valor em a, valor em b] dos campos que diferem
+  if (!a || !b) return [];
+  const flat = v => v.t === 'a' ? { ...v.f, mult: v.mult, bf: v.bf } : v.t === 'p' ? { ...v.f } : v.t === 'j' ? { trib: v.trib, tipo: v.tipo, margemDrp: v.margemDrp } : {};
+  const x = flat(a), y = flat(b);
+  return [...new Set([...Object.keys(x), ...Object.keys(y)])].filter(h => stable(x[h] ?? null) !== stable(y[h] ?? null)).map(h => [FIELD_LBL[h] || h, fmtField(h, x[h]), fmtField(h, y[h])]);
+}
+function opText(o) {
+  const lbl = itemLabel(o.depois || o.antes);
+  if (o.op === 'add') return `${lbl}: incluído`;
+  if (o.op === 'del') return `${lbl}: excluído`;
+  const d = itemDiff(o.antes, o.depois); return `${lbl}: ${d.length ? d.map(([h, a, b]) => `${h} ${a} → ${b}`).join('; ') : 'alterado'}`;
+}
+
+
+// ---------------- diário de alterações (Financeiro/_safeharbor_diario) ----------------
+// Cada gravação deixa um arquivo pequeno, com nome único, com o que mudou item a item. Arquivos pequenos sincronizam
+// rápido e não entram em conflito no OneDrive. Serve de histórico e de rede de segurança contra versões antigas.
+const DIARY_DIR = '_safeharbor_diario', DIARY_DAYS = 90;
+const deviceId = () => { try { let d = localStorage.getItem('sh-device'); if (!d) { d = Math.random().toString(36).slice(2, 8); localStorage.setItem('sh-device', d); } return d; } catch (e) { return 'x'; } };
+const deviceName = () => { try { return localStorage.getItem('sh-device-name') || ''; } catch (e) { return ''; } };
+const deviceLabel = () => deviceName() || 'navegador ' + deviceId();
+function opsOf(B, W) {
+  const ops = [];
+  for (const k of new Set([...B.keys(), ...W.keys()])) { const b = B.get(k), w = W.get(k); if ((b && b.s) === (w && w.s)) continue;
+    ops.push({ k, op: !b ? 'add' : !w ? 'del' : 'upd', antes: b ? b.v : null, depois: w ? w.v : null }); }
+  return ops;
+}
+const p2 = n => String(n).padStart(2, '0');
+const diaryStamp = d => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+async function writeDiary(dir, entry) {
+  try {
+    const dd = await dir.getDirectoryHandle(DIARY_DIR, { create: true });
+    const who = plain(entry.by).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'alguem';
+    // nome único: data e hora, quem, sessão e milissegundos (duas gravações no mesmo segundo não se sobrescrevem)
+    const at = new Date(entry.at); let name = `${diaryStamp(at)}_${who}_${SESSION.slice(0, 5)}_${String(at.getMilliseconds()).padStart(3, "0")}.json`;
+    const base = name.replace(/\.json$/, '');
+    for (let i = 2; await dd.getFileHandle(name).then(() => true, () => false); i++) name = `${base}-${i}.json`;
+    const fh = await dd.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(JSON.stringify(entry)); await w.close();
+    S.hist = null; return name;
+  } catch (e) { console.warn('diário', e); return null; }
+}
+const diaryCache = new Map(); // arquivos do diário não mudam: lê cada um uma vez
+async function readDiary(dir, days) {
+  const out = []; const cut = diaryStamp(new Date(Date.now() - days * 86400000));
+  let dd; try { dd = await dir.getDirectoryHandle(DIARY_DIR); } catch (e) { return out; }
+  for await (const [name, h] of dd.entries()) {
+    if (h.kind !== 'file' || !/\.json$/i.test(name) || name.slice(0, 15) < cut) continue;
+    let e = diaryCache.get(name);
+    if (!e) { try { e = JSON.parse(await (await h.getFile()).text()); e.name = name; diaryCache.set(name, e); } catch (x) { continue; } }
+    out.push(e);
+  }
+  const names = new Set(out.map(e => e.by).filter(Boolean)); S.diaryNames = [...names];
+  return out.sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
+}
+async function pruneDiary(dir) {
+  try { const dd = await dir.getDirectoryHandle(DIARY_DIR); const cut = diaryStamp(new Date(Date.now() - DIARY_DAYS * 86400000)); const del = [];
+    for await (const [name, h] of dd.entries()) if (h.kind === 'file' && /^\d{8}_\d{6}_/.test(name) && name.slice(0, 15) < cut) del.push(name);
+    for (const n of del) { try { await dd.removeEntry(n); diaryCache.delete(n); } catch (e) {} }
+  } catch (e) { /* sem diário ainda */ }
+}
+const diaryAck = () => { try { return new Set(JSON.parse(localStorage.getItem('sh-diary-ack') || '[]')); } catch (e) { return new Set(); } };
+function diaryAckAdd(keys) { const s = [...diaryAck(), ...keys].slice(-800); try { localStorage.setItem('sh-diary-ack', JSON.stringify(s)); } catch (e) {} }
+// rede de segurança: o arquivo voltou para o estado de antes da última alteração registrada no diário?
+async function diaryCheck(opts = {}) {
+  if (!S.src || !S.m || S.modal || S.changes.length || S.save.state === 'saving') return;
+  try {
+    const f = await S.src.fh.getFile();
+    if (!opts.now && Date.now() - f.lastModified < 3 * 60e3) return; // a sincronização ainda pode estar chegando
+    const ents = (await readDiary(S.src.dir, 14)).slice().reverse(); const latest = new Map();
+    // logo depois de gravar (now), confere só as gravações desta sessão: o diário de outra pessoa pode chegar depois do Database dela
+    for (const e of ents) { if (e.db !== S.src.name || !(e.dbModified <= f.lastModified + 2000) || (opts.now && e.session !== SESSION)) continue; for (const op of e.ops || []) latest.set(op.k, { op, e }); }
+    const cur = itemsOf(S.m); const ack = diaryAck(); const drift = [];
+    for (const [k, x] of latest) {
+      const c = cur.get(k); const cs = c && c.s;
+      if (cs === (x.op.depois == null ? undefined : stable(x.op.depois))) continue;
+      if (cs === (x.op.antes == null ? undefined : stable(x.op.antes)) && !ack.has(x.e.name + '|' + k)) drift.push({ k, op: x.op, e: x.e, ref: c && c.ref });
+    }
+    if (drift.length && !S.modal) { S.modal = { kind: 'drift', drift }; renderOverlays(); }
+  } catch (e) { console.warn(e); }
+}
+function driftRestore(drift) {
+  applyItems(S.m, drift.map(d => ({ k: d.k, mv: d.op.depois || undefined, tref: d.ref, mref: null })));
+  touch(`Restaurado pelo diário: ${plur(drift.length, 'item', 'itens')} (${drift.slice(0, 3).map(d => itemLabel(d.op.depois || d.op.antes)).join('; ')}${drift.length > 3 ? '…' : ''})`);
+}
+async function loadHist() {
+  if (!S.src || S.histLoading) return; S.histLoading = true;
+  try { S.hist = await readDiary(S.src.dir, DIARY_DAYS); } catch (e) { S.hist = []; }
+  S.histLoading = false; if (S.view === 'historico') render();
+}
+function viewHist() {
+  const head = `<h1>Histórico de alterações</h1>`;
+  if (!S.src) return head + '<section class="card"><p class="muted" style="margin:0">Conecte a pasta Financeiro para ver o histórico.</p></section>';
+  if (!S.hist) { loadHist(); return head + '<section class="card"><p class="muted" style="margin:0">Lendo o diário de alterações…</p></section>'; }
+  const q = plain(S.hq.q || '');
+  const rows = S.hist.filter(e => !q || plain([e.by, e.device, ...(e.items || []), ...(e.ops || []).map(opText)].join(' ')).includes(q));
+  return `${head}
+  <div class="note">Cada gravação feita pelo app fica registrada em <code>Financeiro/${DIARY_DIR}</code> por ${DIARY_DAYS} dias, com quem gravou e o que mudou em cada item. O nome é o que cada pessoa escolheu no app. Para ver a conta Microsoft de quem gravou cada versão do arquivo, abra o <b>Histórico de versões</b> do ${esc(S.src.name)} no SharePoint.</div>
+  <section class="card"><header><h2>${plur(rows.length, 'gravação', 'gravações')}${q ? ' encontradas' : ` nos últimos ${DIARY_DAYS} dias`}</h2><span class="spacer"></span>
+    <input type="search" data-bind="hq.q" placeholder="Buscar por pessoa, cliente, projeto, profissional…" value="${esc(S.hq.q)}" style="min-width:300px"><button class="btn sm" data-act="histRefresh">Atualizar</button></header>
+    ${rows.length ? `<div class="tbl-wrap tall"><table><thead><tr><th style="width:150px">Quando</th><th style="width:200px">Quem</th><th>O que mudou</th></tr></thead><tbody>
+    ${rows.slice(0, 400).map(e => `<tr><td class="muted">${new Date(e.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+      <td>${esc(e.by || '—')}<br><span class="muted">${esc(e.device || '')}</span></td>
+      <td>${(e.items || []).length ? (e.items || []).map(t => `<div>${esc(t)}</div>`).join('') : ''}${(e.ops || []).length ? `<details><summary class="muted">${plur(e.ops.length, 'item gravado', 'itens gravados')}</summary><ul style="margin:6px 0 0;padding-left:18px">${e.ops.slice(0, 200).map(o => `<li>${esc(opText(o))}</li>`).join('')}${e.ops.length > 200 ? '<li>…</li>' : ''}</ul></details>` : ''}</td></tr>`).join('')}
+    </tbody></table></div>` : `<p class="muted" style="margin:0">${q ? 'Nada encontrado para essa busca.' : 'Nenhuma gravação registrada ainda. O diário começa na próxima gravação feita pelo app.'}</p>`}</section>`;
+}
+
+
+// ---------------- cópias de conflito do OneDrive e Excel aberto ----------------
+// Quando não consegue juntar duas versões, o OneDrive cria cópias como "Database-NOMEDOPC.xlsx".
+function conflictCopies(files, db, cfg) {
+  const stem = n => n.replace(/\.xlsx$/i, '').toLowerCase();
+  const isCopy = (f, base) => base && f !== base && (f.toLowerCase().startsWith(stem(base) + '-') || f.toLowerCase().startsWith(stem(base) + ' ('));
+  return { db: files.filter(f => isCopy(f, db)), cfg: files.filter(f => isCopy(f, cfg)) };
+}
+// arquivo de dono do Excel (~$Database.xlsx) neste computador: o Excel está com a planilha aberta
+function excelOpenIn(all, names) {
+  const own = all.filter(n => /^~\$/.test(n)).map(n => n.toLowerCase());
+  return names.filter(Boolean).filter(n => own.includes(('~$' + n).toLowerCase()) || own.includes(('~$' + n.slice(2)).toLowerCase()));
+}
+async function scanFolder() {
+  if (!S.src) return;
+  try { const p = await findPair(S.src.dir); S.copies = conflictCopies(p.files, S.src.name, S.src.cfgName); S.excelOpen = excelOpenIn(p.all || [], [S.src.name, S.src.cfgName]); }
+  catch (e) { console.warn(e); }
+}
+function copiesBanner() {
+  if (!S.src) return '';
+  const out = [];
+  if (S.excelOpen && S.excelOpen.length) out.push(`<div class="note warn" style="margin:12px 24px 0"><b>${esc(S.excelOpen.join(' e '))} ${S.excelOpen.length === 1 ? 'está aberto' : 'estão abertos'} no Excel neste computador.</b> Feche no Excel enquanto usa o app: ao salvar, o Excel pode gravar uma versão antiga por cima. Para analisar no Excel, use "Gerar planilha".</div>`);
+  const c = S.copies || { db: [], cfg: [] }; const all = [...c.db, ...c.cfg];
+  if (all.length) out.push(`<div class="note warn" style="margin:12px 24px 0">O OneDrive criou ${plur(all.length, 'cópia de conflito', 'cópias de conflito')} na pasta: <b>${all.map(esc).join(', ')}</b>. ${c.db.length ? 'Ela pode ter alterações que não estão no arquivo principal.' : ''} <button class="btn sm" data-act="copyOpen" data-n="${esc(all[0])}">${c.db.includes(all[0]) ? 'Comparar e incorporar' : 'Ver'}</button></div>`);
+  return out.join('');
+}
+async function copyOpen(name) {
+  if (!S.src) return;
+  const isDb = (S.copies.db || []).includes(name);
+  if (!isDb) { S.modal = { kind: 'copy', name, rows: [], isDb }; renderOverlays(); return; }
+  S.busy = 'Comparando a cópia com o arquivo principal…'; renderOverlays();
+  try {
+    const fh = await S.src.dir.getFileHandle(name); const f = await fh.getFile();
+    const X = await C.load(await f.arrayBuffer()); if (S.src.cfh) await C.loadConfig(X, await (await S.src.cfh.getFile()).arrayBuffer()); applyDrp(X);
+    const A = itemsOf(X), Bc = itemsOf(S.m); const rows = [];
+    for (const [k, x] of A) { const y = Bc.get(k); if (!y) rows.push({ k, kind: 'novo', v: x.v, cur: null }); else if (y.s !== x.s) rows.push({ k, kind: 'dif', v: x.v, cur: y.v }); }
+    S.modal = { kind: 'copy', name, rows, isDb, at: f.lastModified };
+  } catch (e) { console.error(e); toast('Não consegui ler a cópia: ' + (e.message || e.name)); }
+  S.busy = null; renderOverlays();
+}
+async function copyArchive(name) {
+  const bdir = await S.src.dir.getDirectoryHandle('_backups_safeharbor', { create: true });
+  const fh = await S.src.dir.getFileHandle(name); const f = await fh.getFile();
+  const out = await bdir.getFileHandle(name.replace(/\.xlsx$/i, '') + '_copia-conflito_' + diaryStamp(new Date()).slice(0, 13) + '.xlsx', { create: true });
+  const w = await out.createWritable(); await w.write(await f.arrayBuffer()); await w.close();
+  await S.src.dir.removeEntry(name);
+  await scanFolder();
+}
+
+
 // ---------------- limpeza automática de backups (mais de 3 dias) ----------------
 const BACKUP_DAYS = 3;
 async function pruneBackups(dir) {
@@ -2750,6 +3115,7 @@ async function pruneBackups(dir) {
 
 // ---------------- trava de edição (Financeiro/_safeharbor.lock) ----------------
 const LOCK_FILE = '_safeharbor.lock', LOCK_BEAT = 60e3, LOCK_STALE = 3 * 60e3, LOCK_IDLE = 10 * 60e3;
+const LOCK_CONFIRM = window.__lockConfirm || [1500, 3500, 5000, 10000]; // conferências da trava ao clicar em Editar (20 s no total)
 const SESSION = Math.random().toString(36).slice(2) + Date.now().toString(36);
 let lockTimer = null; S.lastAct = Date.now();
 const myName = () => { try { return localStorage.getItem('sh-editor-name') || ''; } catch (e) { return ''; } };
@@ -2760,24 +3126,29 @@ async function writeLock(dir, obj) { const fh = await dir.getFileHandle(LOCK_FIL
 const lockFresh = l => l && Date.now() - new Date(l.heartbeat).getTime() < LOCK_STALE;
 function setLockState(l) {
   const mine = !!(l && l.session === SESSION && lockFresh(l));
-  S.lock = { mine, free: !l || !lockFresh(l), holder: l && l.holder, since: l && l.since, heartbeat: l && l.heartbeat, request: l && l.request, requested: S.lock && S.lock.requested };
+  S.lock = { mine, free: !l || !lockFresh(l), holder: l && l.holder, device: l && l.device, deviceId: l && l.deviceId, since: l && l.since, heartbeat: l && l.heartbeat, request: l && l.request, requested: S.lock && S.lock.requested };
   if (mine) S.lock.requested = false;
 }
 async function acquireLock(interactive) {
   if (!S.src) return false;
-  if (!myName() && interactive) { S.modal = { kind: 'lockName', then: 'acquire' }; renderOverlays(); return false; }
+  if (!myName() && interactive) { await openNameModal('acquire'); return false; }
   const dir = S.src.dir; const cur = await readLock(dir);
   if (cur && cur.session !== SESSION && lockFresh(cur)) { setLockState(cur); render(); return false; }
   const now = new Date().toISOString();
-  await writeLock(dir, { holder: myName() || 'Alguém', session: SESSION, since: now, heartbeat: now, request: null, app: 'Safe Harbor Financeiro' });
-  await new Promise(r => setTimeout(r, 1500)); // confere se ninguém gravou ao mesmo tempo
-  const chk = await readLock(dir); setLockState(chk); S.lastAct = Date.now(); S.ver++; render();
-  if (S.lock.mine && interactive) toast('Você está editando. Para os outros, o app fica somente leitura.');
+  await writeLock(dir, { holder: myName() || 'Alguém', device: deviceLabel(), deviceId: deviceId(), session: SESSION, since: now, heartbeat: now, request: null, app: 'Safe Harbor Financeiro' });
+  // a trava chega aos outros computadores pela sincronização do OneDrive, que pode levar alguns segundos:
+  // confere várias vezes (até 20 s) se ninguém gravou a trava ao mesmo tempo
+  if (interactive) { S.busy = 'Confirmando que ninguém mais está editando (até 20 segundos)…'; renderOverlays(); }
+  let chk = null;
+  try { for (const ms of LOCK_CONFIRM) { await new Promise(r => setTimeout(r, ms)); chk = await readLock(dir); if (!chk || chk.session !== SESSION) break; } }
+  finally { if (interactive) { S.busy = null; renderOverlays(); } }
+  setLockState(chk); S.lastAct = Date.now(); S.ver++; render();
+  if (interactive) toast(S.lock.mine ? 'Você está editando. Para os outros, o app fica somente leitura.' : chk && lockFresh(chk) ? `${chk.holder} pegou a edição ao mesmo tempo. O app continua somente leitura.` : 'Não consegui confirmar a trava de edição. Tente de novo.');
   return S.lock.mine;
 }
 async function releaseLock(reason) {
   if (!S.src || !S.lock || !S.lock.mine) return;
-  if (S.changes.length) await saveNow();
+  if (S.changes.length) { await saveNow(); if (S.changes.length) { toast('Há alterações não gravadas. Resolva a gravação antes de liberar a edição.'); return; } }
   try { const cur = await readLock(S.src.dir); if (cur && cur.session === SESSION) await S.src.dir.removeEntry(LOCK_FILE); } catch (e) {}
   S.lock = { mine: false, free: true, requested: false }; S.ver++; render();
   if (reason) toast(reason);
@@ -2805,7 +3176,7 @@ async function lockTick() {
   } catch (e) { console.warn(e); }
 }
 async function requestEdit() {
-  if (!myName()) { S.modal = { kind: 'lockName', then: 'request' }; renderOverlays(); return; }
+  if (!myName()) { await openNameModal('request'); return; }
   const cur = await readLock(S.src.dir);
   if (!cur || !lockFresh(cur)) return acquireLock(true);
   await writeLock(S.src.dir, { ...cur, request: { by: myName(), at: new Date().toISOString() } });
@@ -2824,11 +3195,27 @@ const hhmm = iso => iso ? new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-d
 function lockBanner() {
   if (!S.src || !S.lock) return '';
   const L = S.lock;
-  if (L.mine) return `<div class="lockbar mine"><span><b>Você está editando</b>${(L.holder||myName()) ? ` como ${esc(L.holder||myName())}` : ''} · para os outros, o app fica somente leitura</span>
+  if (L.mine) return `<div class="lockbar mine"><span><b>Você está editando</b>${(L.holder||myName()) ? ` como ${esc(L.holder||myName())}` : ''}${L.device ? ` (${esc(L.device)})` : ''} · para os outros, o app fica somente leitura</span>
     ${L.request ? `<span class="chip warn">${esc(L.request.by)} pediu para editar (${hhmm(L.request.at)})</span><button class="btn sm pri" data-act="lockRelease">Liberar agora</button>` : `<button class="btn sm" data-act="lockRelease">Liberar edição</button>`}</div>`;
-  if (L.free) return `<div class="lockbar"><span><b>Somente leitura</b> · ninguém está editando agora</span><button class="btn sm pri" data-act="lockAcquire">Editar</button></div>`;
-  return `<div class="lockbar ro"><span><b>Somente leitura</b> · ${esc(L.holder || 'Outra pessoa')} está editando desde ${hhmm(L.since)} (ativo ${ago(L.heartbeat)})</span>
+  // gravação recente que não foi desta sessão: a sincronização pode ainda estar trazendo alterações
+  const recent = S.src.lastModified && Date.now() - S.src.lastModified < 5 * 60e3 && !(S.save.at && Math.abs(S.save.at.getTime() - S.src.lastModified) < 60e3)
+    ? ` · ${esc(S.src.name)} gravado ${ago(new Date(S.src.lastModified).toISOString())}; se alguém editou em outro computador, a sincronização pode levar alguns minutos` : '';
+  const who = myName() ? `<a href="#" data-act="lockRename" style="color:inherit">${esc(myName())}${deviceName() ? ' · ' + esc(deviceName()) : ''}</a>` : '';
+  if (L.free) return `<div class="lockbar"><span><b>Somente leitura</b> · ninguém está editando agora${recent}</span>${who ? `<span class="muted">Você: ${who}</span>` : ''}<button class="btn sm pri" data-act="lockAcquire">Editar</button></div>`;
+  const self = L.holder && myName() && norm(L.holder) === norm(myName()) && L.deviceId !== deviceId();
+  return `<div class="lockbar ro"><span><b>Somente leitura</b> · ${self ? `<b>Você mesmo(a)</b>, em outro computador ou navegador${L.device ? ` (${esc(L.device)})` : ''},` : `${esc(L.holder || 'Outra pessoa')}${L.device ? ` (${esc(L.device)})` : ''}`} está editando desde ${hhmm(L.since)} (ativo ${ago(L.heartbeat)})${recent}</span>
     ${L.requested ? '<span class="chip">Pedido enviado: você assume assim que for liberado</span>' : '<button class="btn sm" data-act="lockRequest">Pedir para editar</button>'}<button class="btn sm ghost" data-act="lockRefresh">Atualizar</button></div>`;
+}
+// nomes conhecidos: aba Editores do Config (se existir), quem já gravou no diário e quem está com a trava
+function knownNames() {
+  const all = [...((S.m && S.m.lists.editores) || []), ...(S.diaryNames || []), ...(S.lock && S.lock.holder ? [S.lock.holder] : []), ...(myName() ? [myName()] : [])]
+    .map(n => String(n || '').trim()).filter(n => n && n !== 'Alguém');
+  const seen = new Map(); for (const n of all) if (!seen.has(plain(n))) seen.set(plain(n), n);
+  return [...seen.values()].sort((a, b) => a.localeCompare(b));
+}
+async function openNameModal(then) {
+  if (S.src && !S.diaryNames) { try { await readDiary(S.src.dir, DIARY_DAYS); } catch (e) {} }
+  S.modal = { kind: 'lockName', then }; renderOverlays();
 }
 ['click', 'keydown'].forEach(ev => document.addEventListener(ev, () => { S.lastAct = Date.now(); }, true));
 window.addEventListener('pagehide', () => { /* a trava expira sozinha em 3 minutos se o app for fechado */ });
@@ -3476,8 +3863,9 @@ document.addEventListener('change', e => {
   const el = e.target;
   if (el.dataset.adj && el.dataset.adj !== 'q') { S.adj[el.dataset.adj] = el.value; if (el.dataset.adj === 'client') S.adj.proj = ''; /* o projeto depende do cliente */ if (el.dataset.adj === 'month' && Object.keys(S.adj.draft).length) { toast('Ajustes pendentes de outro mês continuam guardados até aplicar ou descartar.'); } render(); return; }
   if (el.matches && el.matches('[data-mot]')) { adjInput(el); return; }
-  if (el.dataset.bind === 'pf.q') return;
+  if (el.dataset.bind === 'pf.q' || el.dataset.bind === 'hq.q') return;
   if (el.dataset.bind) { const [o, k] = el.dataset.bind.split('.'); S[o][k] = el.value; if (o === 'f' && k === 'year') S.f.month = ''; if (o === 'f' && k === 'client') S.f.proj = ''; render(); return; }
+  if (el.dataset.actChange === 'esel') { const w = document.getElementById('ename-wrap'); if (w) { w.hidden = el.value !== '__outro'; if (!w.hidden) w.querySelector('input').focus(); } return; }
   if (el.dataset.actChange === 'autosave') { S.autosave = el.checked; try { localStorage.setItem('sh-autosave', el.checked ? '1' : '0'); } catch (x) {} if (S.autosave && S.changes.length) scheduleSave(500); render(); return; }
   if (el.closest && el.closest('#mform') && ['iStudio', 'Papel', 'Senioridade', 'Mês de Execução'].includes(el.name)) { perfisChange(el.name); return; }
   if (el.closest && el.closest('#mform') && ['R$/H', 'Custo Profissional'].includes(el.name)) updateRateHint();
@@ -3489,6 +3877,7 @@ document.addEventListener('input', e => {
   if (el.dataset.adj === 'q') { S.adj.q = el.value; const pos = el.selectionStart; render(); const n = document.querySelector('[data-adj="q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
   if (el.matches && el.matches('[data-he],[data-hp],[data-days],[data-note]')) { adjInput(el); return; }
   if (el.dataset.bind === 'pf.q') { S.pf.q = el.value; const pos = el.selectionStart; render(); const n = document.querySelector('[data-bind="pf.q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+  if (el.dataset.bind === 'hq.q') { S.hq.q = el.value; const pos = el.selectionStart; render(); const n = document.querySelector('[data-bind="hq.q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
 });
 document.addEventListener('submit', e => { if (e.target.id === 'mform') { e.preventDefault(); submitModal(e.target); } });
 // menu "⋯" das linhas: fecha ao clicar fora, ao abrir outro ou com Esc

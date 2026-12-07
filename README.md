@@ -12,7 +12,8 @@ Frontend para o controle financeiro dos projetos do Safe Harbor GPOD. O app lê 
 | **Projetos e contratos** | Criar, editar e excluir projetos e contratos (aba `2. Propostas`). Um cliente novo ganha sua aba `BL_` a partir do `BL_Template`. |
 | **Time e alocação** | Alocações por mês com papel e senioridade filtrados por Innovation Studio e ratecard e custo preenchidos automaticamente pela planilha **DRP** (aba `Custo Referência`), conforme o ano do mês. |
 | **Ajuste de horas** | Ajuste mensal das horas executadas, agrupado por cliente › projeto › profissional, com motivo gravado na coluna Obs. |
-| **Uso em equipe** | Trava de edição (uma pessoa edita por vez), gravação automática, backups com limpeza após 3 dias, detecção de alterações externas e recuperação de itens perdidos. |
+| **Uso em equipe** | Trava de edição (uma pessoa edita por vez, confirmada em até 20 s), gravação automática, backups com limpeza após 3 dias. Antes de gravar, o app **mescla item a item** com a versão atual do arquivo; só pede escolha quando o mesmo item mudou dos dois lados. |
+| **Histórico e proteção** | Diário de alterações por gravação (`_safeharbor_diario/`, 90 dias) com tela de Histórico; detecção de versão antiga gravada por cima (pelo diário), de cópias de conflito do OneDrive e do Excel aberto com a planilha; nome escolhido de uma lista (aba opcional **Editores** do Config). |
 
 ## Como usar
 
@@ -20,7 +21,7 @@ Frontend para o controle financeiro dos projetos do Safe Harbor GPOD. O app lê 
 2. Baixe [`dist/SafeHarbor_Financeiro.html`](dist/SafeHarbor_Financeiro.html) e abra no **Chrome ou no Edge para computador**.
 3. Clique em **Conectar pasta Financeiro** e escolha a pasta. O app abre em modo leitura; clique em **Editar** para fazer alterações.
 
-A pasta precisa conter `Database*.xlsx` e `Config*.xlsx`, e deve ter também a planilha **DRP** da gestão (`DRP*.xlsx`, ex.: `DRP AIR BR V20260925.xlsx`). Toda vez que o app abre, ele confere o DRP, mostra a versão em uso e lembra de mantê-la atualizada; com mais de um DRP na pasta, usa o de versão mais recente (`Vaaaammdd` no nome). O app cria nela a pasta `_backups_safeharbor/` e o arquivo `_safeharbor.lock`.
+A pasta precisa conter `Database*.xlsx` e `Config*.xlsx`, e deve ter também a planilha **DRP** da gestão (`DRP*.xlsx`, ex.: `DRP AIR BR V20260925.xlsx`). Toda vez que o app abre, ele confere o DRP, mostra a versão em uso e lembra de mantê-la atualizada; com mais de um DRP na pasta, usa o de versão mais recente (`Vaaaammdd` no nome). O app cria nela as pastas `_backups_safeharbor/` e `_safeharbor_diario/` e o arquivo `_safeharbor.lock`.
 
 ## Pacote para uma POD nova
 
@@ -79,5 +80,6 @@ Para usar o Chrome instalado no lugar do Chromium do Playwright, defina `CHROME_
 ## Requisitos e limitações
 
 - Leitura e gravação na pasta usam a *File System Access API*: **Chrome ou Edge para computador**. Não funciona em Safari, Firefox ou celular.
-- A trava de edição depende da sincronização do OneDrive, que leva alguns segundos.
-- O nome informado na trava serve só para exibição; não há autenticação.
+- A trava de edição depende da sincronização do OneDrive, que leva alguns segundos; por isso o app confere a trava por até 20 s e mescla item a item ao gravar.
+- O nome escolhido no app vai para a trava e para o diário, mas não é autenticação. A conta Microsoft de quem gravou cada versão fica no histórico de versões do SharePoint.
+- Abrir o Database no Excel para editar continua desaconselhado: o app avisa quando detecta o Excel aberto neste computador e quando o arquivo volta para uma versão anterior.

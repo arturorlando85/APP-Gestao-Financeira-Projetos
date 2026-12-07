@@ -720,12 +720,14 @@
     };
     const col1 = async name => (await table(name)).map(o => Object.values(o).find((v, i) => i > 0 && v != null)).filter(v => typeof v === 'string' && v.trim() && v !== '-');
     const names = { status: find(/^status da proposta$/), revenue: find(/^revenue state$/), perfis: find(/^perfis$/), periodo: find(/^periodo$/), bp: find(/^bp por cliente$/),
-      projetos: find(/^projetos$/), clientes: find(/^clientes x tabelas$/), dias: find(/^dias uteis$/), ph: find(/^powerhouse$/), impostos: find(/^impostos$/) };
+      projetos: find(/^projetos$/), clientes: find(/^clientes x tabelas$/), dias: find(/^dias uteis$/), ph: find(/^powerhouse$/), impostos: find(/^impostos$/), editores: find(/^editores$/) };
     const C = { zip, sheets, sst, names, buf };
     // listas
     if (names.status) m.lists.statusProposta = await col1(names.status);
     if (names.revenue) m.lists.revenue = await col1(names.revenue);
     if (names.ph) m.lists.powerhouse = await col1(names.ph);
+    // aba opcional "Editores": nomes de quem usa o app, para a trava e o diário (sem ela, o app usa os nomes do diário)
+    if (names.editores) m.lists.editores = await col1(names.editores);
     // perfis / ratecard
     if (names.perfis) {
       const P = await table(names.perfis); const key = (o, re) => Object.keys(o).find(k => re.test(norm(k)));
@@ -906,6 +908,6 @@
     return { sheet: sheetName, perfis, anos, istudios: uniq(perfis.map(p => p.istudio)), contratos: uniq(perfis.map(p => p.contrato)), impostos, impostosErro };
   }
 
-  const api = { load, loadConfig, loadDRP, exportConfig, exportXlsx, calcAlloc, projectOf, refreshTrib, taxRate, taxesFor, taxFactor, shiftFormula, norm, serialToISO, isoToSerial, BL_INPUT, PROP_FIELDS, nid };
+  const api = { load, loadConfig, loadDRP, exportConfig, exportXlsx, calcAlloc, projectOf, refreshTrib, taxRate, taxesFor, taxFactor, shiftFormula, norm, serialToISO, isoToSerial, BL_INPUT, BL_FIELDS, PROP_FIELDS, nid };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SHCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);
