@@ -23,13 +23,13 @@ Este pacote leva o projeto **Gestão Financeira de Projetos** para outra LLM con
 1. Abra uma conversa nova na LLM da empresa. Se ela permitir agente, projeto ou instruções fixas, crie um para este app.
 2. Anexe `02_CONTEXTO_DO_PROJETO.md`, `codigo/src/template.html` e `codigo/src/core.js`. Anexe os outros quando a tarefa pedir (build, planilhas, guia).
 3. Cole o texto de `01_PROMPT_INICIAL.md` (entre as linhas `=====`).
-4. Confira a primeira resposta: o resumo deve bater com o contexto (por exemplo: impostos por ano do DRP, margem projetada só com Confirmado/Fechado, Replicar para todos só com cliente e projeto). Se a LLM disser que um arquivo foi truncado, veja a seção abaixo.
+4. Confira a primeira resposta: o resumo deve bater com o contexto (por exemplo: impostos por ano do DRP, margem projetada só com Confirmado/Fechado, Replicar para todos só com cliente e projeto, gravação com mescla item a item). Se a LLM disser que um arquivo foi truncado, veja a seção abaixo.
 5. A partir daí, use os modelos de `03_PROMPTS_DE_TAREFA.md`.
 6. Aplique as mudanças em `src/`, rode o build e teste no Chrome antes de distribuir.
 
 ## Se a LLM não aceitar arquivos grandes
 
-`template.html` tem cerca de 290 KB (por volta de 75 mil tokens) e `core.js` cerca de 70 KB. Se a ferramenta cortar o arquivo:
+`template.html` tem cerca de 330 KB (por volta de 85 mil tokens) e `core.js` cerca de 70 KB. Se a ferramenta cortar o arquivo:
 - prefira o modo "projeto", "base de conhecimento" ou "agente com arquivos", que costuma aceitar arquivos maiores;
 - ou anexe só o contexto e o `core.js` e cole do `template.html` apenas a seção da tarefa. O mapa do código (seção 8 do contexto) diz em que função cada parte está.
 

@@ -1,6 +1,6 @@
 # Contexto do projeto: Gestão Financeira de Projetos (Safe Harbor Financeiro)
 
-Documento de passagem para quem vai continuar o desenvolvimento, pessoa ou LLM. Ele descreve o estado do projeto em dezembro de 2026 (último commit: `835b4d1`). Leia inteiro antes de mexer no código.
+Documento de passagem para quem vai continuar o desenvolvimento, pessoa ou LLM. Ele descreve o estado do projeto em dezembro de 2026 (último commit: `e9ac63f`). Leia inteiro antes de mexer no código.
 
 ## 1. O que é
 
@@ -21,7 +21,7 @@ Hoje o controle de acesso por papel está **desligado** (`peopleOn = () => false
 
 ```
 src/
-  template.html   Interface: HTML, CSS e JS das telas (~2.600 linhas)
+  template.html   Interface: HTML, CSS e JS das telas (~3.000 linhas)
   core.js         Motor da planilha: leitura e gravação de XLSX, fórmulas, cálculos, Config e DRP (~910 linhas)
 build.py          Build oficial (Python): monta dist/ a partir de src/
 tools/
@@ -56,6 +56,8 @@ O `README.md` do repositório está em parte desatualizado (por exemplo, a fórm
 | `DRP*.xlsx` | Da gestão: perfis, custos, ratecards e impostos por ano | só lê |
 | `_safeharbor.lock` | Trava de edição | cria e atualiza |
 | `_backups_safeharbor/` | Cópia do Database e do Config na 1ª gravação de cada sessão | cria; apaga os com mais de 3 dias |
+| `_safeharbor_diario/` | Diário de alterações: um JSON por gravação, com quem, computador, quando e o antes/depois de cada item | cria; apaga os com mais de 90 dias |
+| `_safeharbor_config/` | Cadastro compartilhado | cria e atualiza |
 
 ### Database.xlsx
 
@@ -65,7 +67,7 @@ O `README.md` do repositório está em parte desatualizado (por exemplo, a fórm
 
 ### Config.xlsx
 
-Abas: Leia-me, Impostos (PIS, COFINS, INSS, ISSQN, OPEX), Perfis (só usada sem DRP), Dias Uteis (mês, dias úteis, horas úteis), Revenue State, Status da Proposta, PowerHouse e **Projetos** (Status, Chave `Cliente|Projeto`, Tributação, **Tipo de Projeto**, **Margem DRP**, mantida pelo app).
+Abas: Leia-me, Impostos (PIS, COFINS, INSS, ISSQN, OPEX), Perfis (só usada sem DRP), Dias Uteis (mês, dias úteis, horas úteis), Revenue State, Status da Proposta, PowerHouse, **Editores** (opcional: nomes de quem usa o app, lidos para a lista de nomes) e **Projetos** (Status, Chave `Cliente|Projeto`, Tributação, **Tipo de Projeto**, **Margem DRP**, mantida pelo app).
 
 ### DRP (somente leitura)
 
@@ -75,7 +77,7 @@ Abas: Leia-me, Impostos (PIS, COFINS, INSS, ISSQN, OPEX), Perfis (só usada sem 
 
 ## 4. Modelo em memória
 
-- `S`: estado global da interface (`template.html`). Campos principais: `m` (modelo carregado), `view`, `projId`, `f` (filtros do dashboard), `adj` (Ajuste de horas: `month`, `client`, `proj`, `q`, `only`, `draft`), `src` (pasta conectada), `lock`, `save`, `drp`, `drpInfo`, `changes`.
+- `S`: estado global da interface (`template.html`). Campos principais: `m` (modelo carregado), `view`, `projId`, `f` (filtros do dashboard), `adj` (Ajuste de horas: `month`, `client`, `proj`, `q`, `only`, `draft`), `src` (pasta conectada), `lock`, `save`, `drp`, `drpInfo`, `changes`, `base` (itens do arquivo na última leitura ou gravação, base da mescla), `merge` (mescla com conflitos à espera de escolha), `hist` e `hq` (tela Histórico), `copies` e `excelOpen` (cópias de conflito e Excel aberto).
 - `S.m` (de `C.load`): `clients` (com `sheet`), `projects` (`client`, `name`, `trib`, `tipo`, `margemDrp`), `proposals` (`fields` = colunas da aba 2. Propostas), `allocations` (`sheet`, `project`, `fields` = colunas da BL_, `mult`, `brutoFixed`), `taxes` (alíquota única do Config), `taxYears` (impostos por ano), `workdays`, `lists`, `config`.
 - `derive()`: linhas calculadas (`rows` com `a`, `c`, `p`, `k` = resultado de `calcAlloc`), por projeto, anos e meses. Fica em cache até `S.ver` mudar; `touch(desc)` incrementa a versão, registra a alteração e agenda a gravação.
 - `render()` redesenha a tela inteira a partir de `S`. Ações de clique usam `data-act="nome"` e ficam no objeto `A`; campos usam `data-*` e são tratados nos listeners de `input`/`change`/`keydown` no fim do arquivo.
@@ -103,6 +105,8 @@ MB         = resultado ÷ líquido
 
 O formulário de alocação filtra **iStudio → Papel → Senioridade** e busca no DRP o ratecard (R$/h) e o custo/h com overhead do **ano do mês de execução**. Se o DRP não cobre o ano, usa o mais próximo e avisa. Sem DRP, usa a aba Perfis do Config, com o OPEX da aba Impostos sobre o custo. Os valores sugeridos podem ser alterados à mão.
 
+Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba BL_ e mesmo projeto, `rateFwdRows`), o formulário oferece a caixa **"Aplicar este valor hora (R$/h) aos meses seguintes"** (`rateForward`). Marcada, o R$/h salvo vai também para essas alocações, e a descrição da alteração diz quantas mudaram.
+
 ### Projeto
 
 - **Tipo de projeto** (Config, aba Projetos): Escopo Fechado, Time & Material ou Staff Augmentation. **Margem DRP**: a margem prevista na proposta, digitada ao criar ou editar o projeto.
@@ -129,9 +133,32 @@ O formulário de alocação filtra **iStudio → Papel → Senioridade** e busca
 
 ## 6. Uso em equipe
 
-- **Trava de edição** (`_safeharbor.lock`): batida a cada 60 s; a trava expira em 3 min se o app fechar; 10 min sem atividade liberam a edição. Outra pessoa pode pedir para editar. Depende da sincronização do OneDrive (alguns segundos).
-- **Gravação automática** (3,5 s depois da última alteração), ou manual com **Salvar agora**. Backup na 1ª gravação da sessão.
-- **Proteção contra sobrescrita**: se o arquivo mudou por fora (Excel, OneDrive), o app pergunta se recarrega ou sobrescreve, e consegue recuperar itens que seriam perdidos (`lostItems`, `mergeLost`).
+### Trava de edição (`_safeharbor.lock`)
+
+- Batida a cada 60 s; a trava expira em 3 min se o app fechar; 10 min sem atividade liberam a edição. Outra pessoa pode pedir para editar.
+- **Confirmação ao pegar a trava** (`acquireLock`): o app grava a trava e relê o arquivo em `LOCK_CONFIRM` = 1,5 s, 3,5 s, 5 s e 10 s (cerca de 20 s no total, com uma tela de espera). Se outra sessão aparecer na trava nesse meio-tempo, desiste e fica em modo leitura. Isso cobre a demora de sincronização do OneDrive.
+- A trava guarda nome, `device` (nome do computador, opcional, digitado pela pessoa) e `deviceId` (aleatório, no `localStorage` `sh-device`). `lockBanner` mostra o computador, o caso "você mesmo(a) em outro computador ou navegador" e um aviso quando o arquivo foi gravado há menos de 5 min por outra sessão.
+- `releaseLock` grava as alterações pendentes antes de liberar; se a gravação não for concluída (por exemplo, conflito à espera de escolha), **não libera**.
+- **Nome** (`openNameModal`, modal `lockName`): escolhido numa lista (`knownNames`: aba **Editores** do Config, nomes do diário e quem está na trava) ou "Outro nome…". Grafia diferente de um nome da lista é corrigida para o da lista; mesmo primeiro nome de outra pessoa pede confirmação. Fica no `localStorage`; **não é login**.
+
+### Gravação com mescla item a item
+
+- **Gravação automática** (3,5 s depois da última alteração), ou manual com **Salvar agora**. Backup na 1ª gravação da sessão em `_backups_safeharbor/`.
+- **Itens** (`itemsOf(m)`): o modelo vira um mapa de itens com chave estável: cliente `c|cliente`, projeto `j|cliente|projeto`, contrato `p|cliente|projeto|proposta`, alocação `a|cliente|projeto|profissional|mês`, cada uma com `#n` para repetidos. Só entram campos preenchidos e não calculados (colunas de fórmula ficam de fora). Projeto vazio (sem alocação, contrato, tipo nem margem) não entra.
+- **Mescla de 3 vias** (`mergeWithFile`): base = `S.base` (o arquivo como foi lido ou gravado por último), minha = `S.m`, do arquivo = o Database e o Config relidos. Item que só eu mudei é aplicado; item que só o arquivo mudou é mantido; o mesmo item mudado dos dois lados, de forma diferente, é **conflito**.
+- `saveNow`: se o arquivo mudou desde a leitura, mescla antes de gravar. Sem conflito, grava direto e avisa quantas alterações de fora foram mantidas. Com conflito, guarda em `S.merge`, abre o modal **Mesclar com a versão atual do arquivo** (campo a campo, "Minha versão" ou "Versão do arquivo", e os botões "Ficar com todas…") e **não grava** até a escolha. `finishMerge` aplica a escolha, mantém projetos vazios desta sessão, remapeia `S.projId` e os ids do rascunho do Ajuste de horas e atualiza `S.base`.
+- `applyItems(T, lista)` aplica itens num modelo na ordem cliente → projeto → contrato → alocação; cria a aba BL_ de cliente novo com `makeSheet`; só exclui um projeto se nada mais o usa.
+- `checkExternal` (verificação periódica): sem alterações pendentes, recarrega o arquivo; com pendentes, mescla em memória e, se houver conflito, mostra a faixa "Você e outra versão do arquivo mudaram o mesmo item" com **Resolver**.
+- Depois de cada gravação, `verifyAfterSave` relê o arquivo em 60 s e 300 s, para pegar uma versão antiga trazida de volta pela sincronização.
+
+### Diário e proteção
+
+- **Diário** (`writeDiary`): a cada gravação, um JSON em `_safeharbor_diario/` com nome `aaaammdd_hhmmss_<nome>_<sessão>_<ms>.json` (com sufixo `-2`, `-3` se já existir), contendo quem, computador, quando, `dbModified` (data do arquivo depois da gravação) e as operações (`k` = chave do item, `op` add/upd/del, `antes`, `depois`). `pruneDiary` apaga os com mais de 90 dias. A tela **Histórico** (`viewHist`, menu lateral) lista as gravações com busca (`S.hq.q`).
+- **Versão antiga gravada por cima** (`diaryCheck`): para cada item do diário, pega a última operação gravada até a data do arquivo (+2 s); se o valor atual do item é igual ao `antes` dela, o item "voltou". O modal **O arquivo voltou para uma versão anterior** deixa restaurar os marcados (`driftRestore`); os desmarcados vão para `sh-diary-ack` e não são perguntados de novo. A checagem espera o arquivo ter 3 min (sincronização) e não roda com modal aberto, alteração pendente ou gravação em curso.
+- **Cópias de conflito do OneDrive** (`conflictCopies`: nomes que começam com `<nome>-` ou `<nome> (`): faixa com **Comparar e incorporar** (comparação de 2 vias com o arquivo principal, "Trazer marcados") e **Arquivar a cópia** (move para `_backups_safeharbor/`). Cópias do Config só são mostradas.
+- **Excel aberto** (`excelOpenIn`): o arquivo `~$<nome>` na pasta indica o Excel aberto **neste computador**; o app mostra um aviso.
+- **Sumiço total** (rotina anterior, ainda ativa): `lostItems` e o modal "A planilha foi sobrescrita e perdeu alterações do app" comparam a última gravação guardada no IndexedDB com o arquivo e oferecem **Recuperar**. O modal antigo `conflict` (Recarregar/Sobrescrever) não é mais aberto por nenhum caminho.
+- O Obs do Ajuste de horas ganhou o nome de quem aplicou: `[02/12 · Maria Souza]`.
 
 ## 7. Design e textos (Design System AI/R)
 
@@ -163,12 +190,15 @@ O formulário de alocação filtra **iStudio → Papel → Senioridade** e busca
 | Utilidades e estado | `esc`, `plur`, `brl`, `pct`, `mbBand`, `mbChip`, `S` |
 | Permissões | `lvl`, `canView`, `canProject`, `canTeam`, `canAdmin` |
 | Dados derivados | `derive`, `touch`, `statusOf`, `projSummary`, `TEAM_SORT` |
-| Telas | `render`, `welcome`, `viewProjects`, `viewProject`, `viewHoras` (+ `adjRows`, `adjVisible`, `adjReplicate`, `adjInput`, `adjApply`), `viewExport`, `viewPerfis` |
-| Formulários | `modalHtml`, `propFields`, `rateFor`, `istSelect`, `papelField`, `senField`, `autoRate` |
+| Telas | `render`, `welcome`, `viewProjects`, `viewProject`, `viewHoras` (+ `adjRows`, `adjVisible`, `adjReplicate`, `adjInput`, `adjApply`), `viewExport`, `viewPerfis`, `viewHist` |
+| Formulários | `modalHtml` (inclui os modais `merge`, `drift`, `copy` e `lockName`), `propFields`, `rateFor`, `rateFwdRows`, `istSelect`, `papelField`, `senField`, `autoRate` |
 | Ações | objeto `A` (uma chave por `data-act`), `cloneAlloc`, `makeSheet` |
-| Pasta e gravação | `FS_OK`, `loadDrp`, `applyDrp`, `drpReminder`, `scheduleSave`, `saveLabel` |
+| Pasta e gravação | `FS_OK`, `findPair`, `openFromFolder`, `loadDrp`, `applyDrp`, `drpReminder`, `scheduleSave`, `saveNow`, `checkExternal`, `verifyAfterSave`, `saveLabel` |
+| Mescla por item | `stable`, `itemsOf`, `applyItems`, `mergeWithFile`, `finishMerge`, `itemLabel`, `itemDiff`, `opText` |
+| Diário e Histórico | `DIARY_DIR`, `DIARY_DAYS`, `deviceId`, `deviceName`, `opsOf`, `writeDiary`, `readDiary`, `pruneDiary`, `diaryCheck`, `driftRestore`, `loadHist` |
+| Cópias e Excel aberto | `conflictCopies`, `excelOpenIn`, `scanFolder`, `copiesBanner`, `copyOpen`, `copyArchive` |
 | Proteção e backups | `fpKeys`, `lostItems`, `mergeLost`, `BACKUP_DAYS` |
-| Trava | `LOCK_FILE`, `setLockState`, `lockBanner` |
+| Trava e nome | `LOCK_FILE`, `LOCK_CONFIRM`, `acquireLock`, `releaseLock`, `setLockState`, `lockBanner`, `knownNames`, `openNameModal` |
 | Dashboard | `METRICS`, `DIMS`, `facts`, `agg`, `dashCtx`, `WT`, `CATALOG`, `defaultBoards`, `sanitizeDash`, widgets `wKpi`…`wQuarter`, `viewDash`, `dashModal` |
 | Eventos | listeners de `click`, `input`, `change`, `keydown` no fim do arquivo |
 
@@ -181,6 +211,8 @@ O formulário de alocação filtra **iStudio → Papel → Senioridade** e busca
 5. **PowerShell 5.1**: scripts com acento precisam de UTF-8 **com BOM**; em `@(a, b, c * 8)` a vírgula vem antes do `*` (use parênteses); arrays de um elemento se desmancham (use `@(...)`).
 6. **Fim de linha**: o Git do Windows converte para CRLF na cópia de trabalho. Substituições de várias linhas precisam respeitar isso.
 7. **Repositório público**: nunca versione planilhas reais, o DRP, backups ou capturas com dados reais. O `.gitignore` bloqueia `*.xlsx` (com exceção das duas planilhas vazias do pacote) e `*.png`.
+8. **Campo ou entidade nova precisa entrar na mescla.** A gravação só leva para o arquivo o que `itemsOf` enxerga e `applyItems` sabe aplicar. Colunas novas das abas BL_ e da aba 2. Propostas entram sozinhas; um atributo novo de projeto ou cliente (como foram `tipo` e `margemDrp`) precisa ser incluído nas duas funções, senão some na primeira gravação com mescla e não aparece no diário.
+9. **Mudar a chave de um item** (por exemplo, renomear cliente, projeto ou profissional) é, para a mescla e o diário, excluir um item e incluir outro. Isso é esperado; não tente "consertar" comparando nomes.
 
 ## 10. Como testar
 
@@ -191,12 +223,13 @@ O formulário de alocação filtra **iStudio → Papel → Senioridade** e busca
   3. Conferir a página do projeto (indicadores, Financeiro mensal, Time), o Ajuste de horas e o dashboard, nos temas claro e escuro.
   4. Abrir o Console do navegador (F12) e confirmar que não há erros.
   5. Abrir o Database gravado no Excel e conferir que as fórmulas das abas BL_ batem com o app.
+  6. Se a mudança mexe em gravação, trava ou num campo novo: abrir o app em duas janelas (ou dois perfis do Chrome) na mesma pasta, alterar itens diferentes e depois o mesmo item nas duas, e conferir a mescla, o modal de conflito e a tela Histórico.
 
 ## 11. Histórico de decisões
 
 | Quando | Decisão |
 |---|---|
-| nov/2026 | Pacote para POD nova: app no padrão AI/R, Database e Config vazios, guia do time em PDF, tudo dentro da pasta Financeiro e **sem compactar** |
+| nov/2026 | Pacote para POD nova: app no padrão AI/R, Database e Config vazios, guia do time em PDF, tudo dentro da pasta Financeiro |
 | nov/2026 | Perfis, custos e ratecards passam a vir do **DRP** da gestão (aba Custo Referência); o app confere o DRP sempre que abre |
 | nov/2026 | Financeiro mensal com subtotal por ano e total do projeto; "i" explicando cada indicador; tabela do time ordenável |
 | nov/2026 | Margem projetada: o saldo é faturado inteiro no fim e entra 100% como resultado; só contratos Confirmado/Fechado |
@@ -204,5 +237,10 @@ O formulário de alocação filtra **iStudio → Papel → Senioridade** e busca
 | nov/2026 | Impostos por ano lidos do DRP, com CBS/IBS por fora a partir de 2027, seguindo a conta do próprio DRP |
 | nov/2026 | Revisão de UX em 13 itens (contraste, foco, tabela do time, grupos de indicadores, textos, botões, CSS consolidado) |
 | dez/2026 | Horas provisionadas editáveis no Ajuste de horas; "Replicar para todos" limitado a um cliente e um projeto |
+| dez/2026 | Pacote da nova POD também em `.zip` versionado (`pacote-nova-pod/Pacote_Nova_POD_Gestao_Financeira.zip`), regerado junto com a pasta Financeiro |
+| dez/2026 | Gravação com mescla item a item (3 vias) no lugar de "recarregar ou sobrescrever"; escolha só quando o mesmo item mudou dos dois lados |
+| dez/2026 | Diário de alterações (`_safeharbor_diario/`, 90 dias), tela Histórico e detecção de versão antiga gravada por cima, de cópias de conflito do OneDrive e do Excel aberto |
+| dez/2026 | Trava confirmada em até 20 s, com computador; nome escolhido de uma lista (aba Editores do Config); "Aplicar R$/h aos meses seguintes" na alocação |
+| dez/2026 | Guia do time v1.7, com as regras de gravação, o Histórico e os avisos de proteção |
 
-Pendências conhecidas, não pedidas ainda: custo de hora extra (premium), base de custo mista, contratos duplicados, lançamentos órfãos, mais validações nos formulários, trava mais robusta e separação de dados por cliente.
+Pendências conhecidas, não pedidas ainda: custo de hora extra (premium), base de custo mista, contratos duplicados, lançamentos órfãos, mais validações nos formulários e separação de dados por cliente. Não testado em campo: a mescla e a trava com dois computadores reais no OneDrive (os testes usaram uma pasta simulada).

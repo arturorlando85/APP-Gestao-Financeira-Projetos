@@ -31,6 +31,7 @@ Revise as mudanças que fizemos nesta conversa procurando:
 3. textos fora do padrão (plural com "(s)", rótulos sem sentido para quem usa);
 4. quebra do visual AI/R nos temas claro e escuro;
 5. casos-limite: projeto sem contrato, projeto isento, mês sem alocação, planilha vazia, sem DRP na pasta.
+6. gravação: campo ou entidade nova que não entra em itemsOf/applyItems (some na mescla e no diário).
 Liste só problemas reais, do mais grave ao menos grave, com o trecho e a correção.
 ```
 
