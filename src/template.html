@@ -440,6 +440,7 @@ const isAdminRole = r => /operations|business/i.test(r || '');
 const peopleOn = () => false; // acesso sem identificação: todos com acesso completo
 function lvl() {
   if (S.role === 'leitura') return 'visit';                 // nível do compartilhamento no claude.ai é o teto
+  if (S.cacheMode) return 'visit';                         // cópia guardada no navegador: só consulta
   if (S.src && S.lock && !S.lock.mine) return 'visit';      // trava de edição: outra pessoa está editando
   if (!S.m || !peopleOn()) return 'admin';
   if (!S.person) return 'visit';
@@ -471,7 +472,7 @@ function derive() {
   const months = [...new Set(rows.map(r => r.month).filter(Boolean))].sort();
   D = { rows, pidx, cbs, byProj, propsOf, years, months }; Dver = S.ver; return D;
 }
-function touch(desc) { C.refreshTrib(S.m); S.ver++; if (desc) S.changes.push({ desc: S.person ? `${desc} (por ${S.person.name})` : desc, at: new Date().toISOString() }); if (S.src && S.autosave) scheduleSave(); }
+function touch(desc) { C.refreshTrib(S.m); S.ver++; if (desc) S.changes.push({ desc: S.person ? `${desc} (por ${S.person.name})` : desc, at: new Date().toISOString() }); if (S.src) journalSoon(); if (S.src && S.autosave) scheduleSave(); }
 const statusOf = props => {
   const st = props.map(p => String(p.fields['Chance de Conversão'] || '').trim().toUpperCase()).filter(Boolean);
   for (const k of ['CONFIRMADO', 'FECHADO', 'CHANCE ALTA', 'CHANCE MÉDIA', 'CHANCE BAIXA', 'PIPELINE', 'PERDIDO', 'CANCELADO']) if (st.includes(k)) return k;
@@ -592,15 +593,15 @@ function render() {
   const roleTxt = { admin: 'Administrador', editor: 'Editor', leitura: 'Leitura' }[S.role];
   root.innerHTML = `<div class="app">
     <aside class="side"><div class="brand">${AIR_LOGO}<div class="prod"><b>Safe Harbor</b>Controle financeiro · GPOD</div></div>
-      ${nav('dashboard', 'dash', 'Dashboard')}${nav('projetos', 'proj', 'Projetos')}${canEditAny() ? nav('horas', 'hrs', 'Ajuste de horas') : ''}${canEditAny() ? nav('exportar', 'exp', 'Gerar planilha') : ''}${S.src ? nav('historico', 'hist', 'Histórico') : ''}
+      ${nav('dashboard', 'dash', 'Dashboard')}${nav('projetos', 'proj', 'Projetos')}${canEditAny() ? nav('horas', 'hrs', 'Ajuste de horas') : ''}${canEditAny() ? nav('exportar', 'exp', 'Gerar planilha') : ''}${S.src || S.cacheMode ? nav('historico', 'hist', 'Histórico') : ''}
       <div class="foot">${S.src ? `<span>Pasta <b>${esc(S.src.folder)}</b><br>${esc(S.src.name)} · ${esc(S.src.cfgName || '')}</span>` : ''}${S.drpInfo ? `<span><a href="#" data-act="drpInfo" style="color:inherit">${S.drp ? `DRP <b>${esc(drpVersionLabel(S.drpInfo))}</b>` : '<b>DRP não carregado</b>'}</a></span>` : ''}<span>Arquivos processados no seu navegador.</span><span class="internal">Internal</span></div></aside>
     <div class="main">
       <div class="top"><span class="file" title="${esc(S.src ? S.src.folder + ' / ' + S.fileName : S.fileName)}">${S.src ? '🔗' : '📄'} ${esc(S.src ? S.src.folder + ' / ' : '')}${esc(S.fileName)}</span>
-        ${S.src ? `<span id="savestate">${saveLabel()}</span>` : (S.changes.length ? `<span class="badge">${plur(S.changes.length, 'alteração não exportada', 'alterações não exportadas')}</span>` : '')}
+        ${srcChip()}${S.src ? `<span id="savestate">${saveLabel()}</span>` : (S.changes.length ? `<span class="badge">${plur(S.changes.length, 'alteração não exportada', 'alterações não exportadas')}</span>` : '')}
         <span class="spacer"></span>
         ${S.src && canEditAny() ? `<label class="row" style="font-size:13px;color:var(--ink-2)"><input type="checkbox" data-act-change="autosave"${S.autosave ? ' checked' : ''}> Gravar automaticamente</label>
           <button class="btn${S.changes.length || S.save.state === 'error' ? ' pri' : ''}" data-act="saveNow">Salvar agora</button>` : ''}
-        <button class="btn ghost" data-act="swap">${S.src ? 'Trocar pasta' : 'Trocar arquivos'}</button>
+        ${S.cacheMode ? '<button class="btn pri" data-act="leaveCache">Abrir a pasta Financeiro</button>' : `<button class="btn ghost" data-act="swap">${S.src ? 'Trocar pasta' : 'Trocar arquivos'}</button>`}
         ${canEditAny() && !S.src ? `<button class="btn pri" data-act="go" data-v="exportar">Gerar planilha atualizada</button>` : ''}</div>
       ${S.src && S.save.state === 'error' ? `<div class="errs" style="margin:12px 24px 0">${esc(S.save.err)}</div>` : ''}
       ${lockBanner()}${copiesBanner()}
@@ -637,13 +638,16 @@ function welcome() {
     ${S.stored ? `<section class="card" style="display:grid;gap:10px"><h2>Abrir a pasta ${esc(S.stored.dir.name)}</h2>
       <p class="muted" style="margin:0">Database e Config da pasta <b>${esc(S.stored.dir.name)}</b></p>
       <div class="row"><button class="btn pri" data-act="reconnect">Abrir e sincronizar</button><button class="btn" data-act="connect">Escolher outra pasta</button><button class="btn ghost" data-act="forget">Esquecer</button></div></section>` : ''}
+    ${S.snap ? `<section class="card" style="display:grid;gap:10px"><h2>Cópia guardada neste navegador</h2>
+      <p class="muted" style="margin:0">${esc(S.snap.db)} da pasta <b>${esc(S.snap.folder)}</b>, lido ou gravado em ${fmtWhen(S.snap.at)}. Use só para consultar quando a pasta não estiver disponível: abre em modo leitura e pode estar desatualizada.</p>
+      <div class="row"><button class="btn" data-act="openSnap">Abrir a cópia (só leitura)</button></div></section>` : ''}
     ${FS_OK && !S.fsBlocked ? `${S.stored ? '' : `<section class="card" style="display:grid;gap:10px"><h2>Conectar a pasta Financeiro</h2>
       <p class="muted" style="margin:0">Escolha a pasta <b>Financeiro</b> sincronizada pelo OneDrive (a que tem Database.xlsx e Config.xlsx). O app lê os dois arquivos, grava cada alteração direto neles e guarda backups em <code>Financeiro/_backups_safeharbor</code> antes da primeira gravação de cada sessão; backups com mais de 3 dias são apagados automaticamente. Você só escolhe a pasta uma vez.</p>
       <div class="row"><button class="btn pri" data-act="connect">Conectar pasta Financeiro</button></div></section>`}` : `<div class="note">${S.fsBlocked
         ? 'O navegador bloqueou o acesso a pastas dentro desta janela do claude.ai. Para ler e gravar direto no arquivo, abra o app em uma aba própria do Chrome ou Edge: <a href="' + esc(location.href) + '" target="_blank" rel="noopener">abrir em nova aba</a>, ou use o arquivo SafeHarbor_Financeiro.html da sua máquina.'
         : 'O app lê e grava direto na pasta Financeiro, o que só funciona no Chrome ou no Edge para computador. Abra o app em um desses navegadores.'}</div>`}
     <div class="card"><h2 style="margin-bottom:8px">Como funciona</h2><ul>
-      <li>Database e Config continuam sendo a base oficial. Os arquivos são lidos e gravados <b>pelo seu navegador</b>; nenhum dado financeiro é enviado ou guardado no app.</li>
+      <li>Database e Config continuam sendo a base oficial. Os arquivos são lidos e gravados <b>pelo seu navegador</b>; nenhum dado financeiro é enviado para fora. Neste navegador ficam guardadas só a cópia do último arquivo lido, as alterações ainda não gravadas e o Histórico dos últimos 30 dias.</li>
       <li>Crie, edite e exclua projetos, contratos e alocações do time. O dashboard recalcula na hora.</li>
       <li><b>Database.xlsx</b>: contratos (2. Propostas) e o billing de cada cliente (abas BL_). <b>Config.xlsx</b>: regras (impostos, dias úteis, listas, perfis, clientes e tributação por projeto).</li>
       <li>Ao criar ou editar um projeto, o app atualiza os dois arquivos, preservando fórmulas, tabelas e formatação. O app também espelha no Database o que as fórmulas dele usam (alíquotas e chaves de tributação).</li>
@@ -1141,6 +1145,11 @@ function modalHtml() {
       ${r.conflicts.map((c, i) => `<fieldset><legend>${esc(itemLabel(c.mv || c.tv || c.bv))}</legend>
         ${!c.mv ? '<p class="muted" style="margin:0">Você <b>excluiu</b> este item; no arquivo ele foi alterado.</p>' : !c.tv ? '<p class="muted" style="margin:0">Você alterou este item; no arquivo ele foi <b>excluído</b>.</p>' : diffTbl(itemDiff(c.mv, c.tv), 'Sua versão', 'Versão do arquivo')}
         <div class="row"><label><input type="radio" name="m${i}" value="mine"> ${!c.mv ? 'Excluir (minha versão)' : 'Minha versão'}</label><label><input type="radio" name="m${i}" value="file"> ${!c.tv ? 'Manter excluído (arquivo)' : 'Versão do arquivo'}</label></div></fieldset>`).join('')}`, 'Mesclar e gravar'); }
+  if (md.kind === 'pend') { const e = md.e; const ch = e.changes || [];
+    return wrap('Alterações guardadas neste navegador', `<p style="margin:0">Em <b>${fmtWhen(e.at)}</b>${e.by ? `, ${esc(e.by)}${e.device ? ` (${esc(e.device)})` : ''},` : ''} ${plur(ch.length || (e.ops || []).length, 'alteração ficou guardada', 'alterações ficaram guardadas')} neste navegador sem chegar ao <b>${esc(e.db)}</b>. Isso acontece quando o navegador fecha, trava ou a gravação não é concluída.</p>
+      ${ch.length ? `<ul style="margin:0;padding-left:18px;max-height:220px;overflow:auto">${ch.slice(-40).map(c => `<li>${esc(c.desc)}</li>`).join('')}${ch.length > 40 ? '<li>…</li>' : ''}</ul>` : ''}
+      <p class="muted" style="margin:0"><b>Recuperar e gravar</b> aplica essas alterações sobre a versão atual do arquivo, com a mesma mescla da gravação: o que outras pessoas mudaram depois fica, e se o mesmo item mudou dos dois lados você escolhe qual versão fica. É preciso estar editando.</p>
+      <div class="row"><button type="button" class="btn danger" data-act="pendDiscard">Descartar essas alterações</button></div>`, 'Recuperar e gravar'); }
   if (md.kind === 'drift') return wrap('O arquivo voltou para uma versão anterior', `<p style="margin:0">Pelo diário de alterações, ${plur(md.drift.length, 'item gravado pelo app voltou', 'itens gravados pelo app voltaram')} ao que eram antes em <b>${esc(S.src.name)}</b>. Normalmente isso acontece quando o Excel, ou a sincronização do OneDrive, grava por cima uma versão que estava aberta antes.</p>
       ${md.drift.map((d, i) => `<fieldset><legend><label><input type="checkbox" name="d${i}" checked> ${esc(itemLabel(d.op.depois || d.op.antes))}</label></legend>
         <p class="muted" style="margin:0 0 6px">Gravado por ${esc(d.e.by || '—')} em ${new Date(d.e.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}: ${d.op.op === 'add' ? 'incluído; hoje não está no arquivo.' : d.op.op === 'del' ? 'excluído; voltou para o arquivo.' : 'alterado; o arquivo está com o valor anterior.'}</p>
@@ -1356,6 +1365,11 @@ const A = {
   lostRecover: () => { const md = S.modal; S.modal = null; const n = mergeLost(md.mo, md.L); render(); toast(plur(n, 'item recuperado', 'itens recuperados') + (S.src && S.autosave ? '; gravando na planilha…' : '; clique em Salvar agora')); },
   lostIgnore: async () => { const md = S.modal; S.modal = null; if (S.src) await idb.del('lastsave:' + S.src.name); renderOverlays(); },
   conflictOpen: () => { if (S.merge) { S.modal = { kind: 'merge' }; renderOverlays(); } else saveNow(); }, // sem mesclagem pronta: grava, e a gravação mescla
+  pendOpen: el => { const x = (S.pendOther || []).find(p => p.k === el.dataset.k); if (x) { S.modal = { kind: 'pend', ...x }; renderOverlays(); } },
+  pendDiscard: () => { const md = S.modal; if (!md || md.kind !== 'pend') return; const n = (md.e.changes || []).length || (md.e.ops || []).length;
+    S.modal = { kind: 'confirm', title: 'Descartar alterações guardadas', html: `${plur(n, 'A alteração guardada', 'As alterações guardadas')} neste navegador em ${fmtWhen(md.e.at)} ${n === 1 ? 'será apagada' : 'serão apagadas'} e não ${n === 1 ? 'poderá' : 'poderão'} ser recuperada${n === 1 ? '' : 's'}. O arquivo não muda.`, ok: 'Descartar', onOk: () => pendDiscard(md) }; renderOverlays(); },
+  openSnap: () => openSnap(),
+  leaveCache: () => { S.cacheMode = null; S.m = null; S.hist = null; S.qlog = null; render(); },
   mergeAll: el => { document.querySelectorAll(`#mform input[type=radio][value="${el.dataset.v}"]`).forEach(i => { i.checked = true; }); },
   copyOpen: el => copyOpen(el.dataset.n),
   copyArchive: async el => { if (!(S.lock && S.lock.mine)) { toast('Clique em Editar para arquivar a cópia.'); return; } try { await copyArchive(el.dataset.n); S.modal = null; render(); toast('Cópia arquivada em _backups_safeharbor.'); } catch (e) { toast('Não consegui arquivar: ' + (e.message || e.name)); } },
@@ -1502,6 +1516,7 @@ async function submitModal(form) {
     toast(`Mesclado: ${plur(chosen.length, 'item ficou', 'itens ficaram')} com a sua versão e ${plur(r.conflicts.length - chosen.length, 'item', 'itens')} com a do arquivo.`);
     saveNow(); return;
   }
+  else if (md.kind === 'pend') { S.modal = null; renderOverlays(); await pendRecover(md); return; }
   else if (md.kind === 'drift') {
     const pick = md.drift.filter((x, i) => o['d' + i]); const skip = md.drift.filter((x, i) => !o['d' + i]);
     diaryAckAdd(skip.map(d => d.e.name + '|' + d.k)); S.modal = null; renderOverlays();
@@ -1646,9 +1661,13 @@ const idb = (() => {
   let p = null;
   const open = () => p || (p = new Promise((res, rej) => { try { const r = indexedDB.open('safeharbor-fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
   const tx = async (mode, fn) => { const db = await open(); return new Promise((res, rej) => { const t = db.transaction('kv', mode); const st = t.objectStore('kv'); const r = fn(st); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
-  return { get: k => tx('readonly', s => s.get(k)).catch(() => null), set: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => null), del: k => tx('readwrite', s => s.delete(k)).catch(() => null) };
+  return { get: k => tx('readonly', s => s.get(k)).catch(() => null), set: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => null), del: k => tx('readwrite', s => s.delete(k)).catch(() => null), keys: () => tx('readonly', s => s.getAllKeys()).catch(() => []) };
 })();
-async function loadStored() { if (!FS_OK) return; const c = await idb.get('conn'); if (c && c.dir && c.name) { S.stored = c; if (!S.m) render(); } }
+const SNAP_KEY = 'snap:last', HIST_DAYS = 30; // cópia do último arquivo lido/gravado; dias do Histórico e da fila guardados no navegador
+async function loadStored() {
+  const sn = await idb.get(SNAP_KEY); if (sn && sn.dbBytes) { S.snap = { at: sn.at, folder: sn.folder, db: sn.db }; if (!S.m) render(); }
+  if (!FS_OK) return; const c = await idb.get('conn'); if (c && c.dir && c.name) { S.stored = c; if (!S.m) render(); }
+}
 const isXlsx = n => /\.xlsx$/i.test(n) && !/^~\$/.test(n);
 const isDbName = n => /database/i.test(n), isCfgName = n => /config/i.test(n);
 const isDrpName = n => /(^|[^a-z])drp([^a-z]|$)/i.test(n) && !isDbName(n) && !isCfgName(n);
@@ -1749,14 +1768,16 @@ async function openFromFolder(dir, _name, opts = {}) {
     const m = await C.load(await file.arrayBuffer()); await C.loadConfig(m, await cfile.arrayBuffer());
     await loadDrp(await drpFilesIn(dir, p.drps)); applyDrp(m);
     const keepView = S.m ? S.view : 'dashboard';
-    S.m = m; S.base = itemsOf(m); S.merge = null; S.fileName = p.db; S.ver++; S.changes = []; S.adj.draft = {}; S.f.year = ''; S.f.month = '';
-    S.src = { dir, fh, name: p.db, lastModified: file.lastModified, size: file.size, folder: dir.name, cfh, cfgName: p.cfg, cfgLastModified: cfile.lastModified };
+    S.m = m; S.base = itemsOf(m); S.merge = null; S.fileName = p.db; S.ver++; S.changes = []; S.adj.draft = {}; S.f.year = ''; S.f.month = ''; S.cacheMode = null;
+    S.src = { dir, fh, name: p.db, lastModified: file.lastModified, size: file.size, folder: dir.name, cfh, cfgName: p.cfg, cfgLastModified: cfile.lastModified, readAt: new Date() };
+    if (S.qlogKey !== qKey()) S.qlog = null;
     S.save = { state: 'idle', err: '', at: null, backup: S.save.backup && S.save.backup.name === p.db ? S.save.backup : null };
     S.stored = { dir, name: p.db }; await idb.set('conn', { dir, name: p.db });
     S.view = ['dashboard', 'projetos', 'exportar', 'horas', 'historico'].includes(keepView) ? keepView : (keepView === 'projeto' ? 'projetos' : 'dashboard');
   } catch (e) { console.error(e); toast('Não consegui ler a pasta ' + dir.name + ': ' + (e.message || e.name)); }
   S.busy = null; render();
-  if (S.src) { pruneBackups(S.src.dir); pruneDiary(S.src.dir); initLock(); await scanFolder(); }
+  if (S.src) { pruneBackups(S.src.dir); pruneDiary(S.src.dir); initLock(); saveSnap(); await scanFolder(); }
+  if (S.m && S.src) await pendCheck(); // alterações que ficaram guardadas no navegador sem chegar ao arquivo
   if (S.m && S.src && opts.checkStored !== false && !S.modal) await checkStoredSave(S.src.name);
   if (S.m) drpReminder();
   if (S.m && S.src) diaryCheck();
@@ -1773,13 +1794,13 @@ async function saveNow(force = false) {
     if (perm !== 'granted') perm = await src.dir.requestPermission({ mode: 'readwrite' });
     if (perm !== 'granted') throw Object.assign(new Error('Sem permissão de gravação na pasta.'), { code: 'perm' });
     const lk = await readLock(src.dir);
-    if (!lk || lk.session !== SESSION) { setLockState(lk); S.save.state = 'error'; S.save.err = lk && lockFresh(lk) ? `${lk.holder} está editando agora. Suas alterações não foram gravadas; peça para editar e clique em Salvar agora.` : 'Você não está com a edição. Clique em Editar e depois em Salvar agora.'; render(); return; }
+    if (!lk || lk.session !== SESSION) { setLockState(lk); S.save.state = 'error'; S.save.err = lk && lockFresh(lk) ? `${lk.holder} está editando agora. Suas alterações não foram gravadas; peça para editar e clique em Salvar agora.` : 'Você não está com a edição. Clique em Editar e depois em Salvar agora.'; qlog('erro', S.save.err); render(); return; }
     const cur = await src.fh.getFile(); const ccur = src.cfh ? await src.cfh.getFile() : null;
     let incoming = 0;
     if (!force && (cur.lastModified !== src.lastModified || (ccur && ccur.lastModified !== src.cfgLastModified))) {
       // o arquivo mudou desde a leitura: mescla item a item antes de gravar
       const r = await mergeWithFile(cur, ccur);
-      if (r.conflicts.length) { S.merge = r; S.save.state = 'conflict'; S.modal = { kind: 'merge' }; render(); return; }
+      if (r.conflicts.length) { S.merge = r; S.save.state = 'conflict'; S.modal = { kind: 'merge' }; qlog('espera', `Esperando sua escolha: ${plur(r.conflicts.length, 'item mudou', 'itens mudaram')} no arquivo e aqui ao mesmo tempo`); render(); return; }
       finishMerge(r, []); incoming = r.incoming;
     }
     const before = S.base || new Map(); const wrote = itemsOf(S.m);
@@ -1796,19 +1817,21 @@ async function saveNow(force = false) {
     if (cout) { const w2 = await src.cfh.createWritable(); await w2.write(cout); await w2.close(); const a2 = await src.cfh.getFile(); src.cfgLastModified = a2.lastModified; }
     rememberSave(src.name, out);
     const after = await src.fh.getFile(); src.lastModified = after.lastModified; src.size = after.size;
-    S.changes = S.changes.slice(nChanges); S.save.state = S.changes.length ? 'pending' : 'saved'; S.save.at = new Date();
-    S.base = wrote;
+    S.changes = S.changes.slice(nChanges); S.save.state = S.changes.length ? 'pending' : 'saved'; S.save.at = new Date(); src.readAt = new Date();
+    S.base = wrote; journalSoon(); saveSnap();
+    qlog('ok', `${items.length ? plur(items.length, 'alteração gravada', 'alterações gravadas') : 'Gravação sem alterações novas'} em ${src.name}${cout ? ' e ' + src.cfgName : ''}${incoming ? ` · ${plur(incoming, 'alteração de fora incorporada', 'alterações de fora incorporadas')}` : ''}`, items.slice(-30));
     const ops = opsOf(before, wrote);
     if (ops.length || items.length) await writeDiary(src.dir, { v: 1, at: new Date().toISOString(), by: myName() || 'Alguém', device: deviceLabel(), deviceId: deviceId(), session: SESSION, db: src.name, cfg: src.cfgName || null, dbModified: after.lastModified, items: items.slice(-60), ops });
     if (incoming) toast(`${plur(incoming, 'alteração de outra pessoa foi incorporada', 'alterações de outras pessoas foram incorporadas')} antes de gravar.`);
     // confere de novo daqui a 1 e 5 minutos: o Excel ou o OneDrive podem gravar uma versão antiga por cima
-    (S.verifyT || []).forEach(clearTimeout); S.verifyT = [60e3, 300e3].map(ms => setTimeout(verifyAfterSave, ms));
+    (S.verifyT || []).forEach(clearTimeout); S.verifyT = [[60e3, '1 minuto'], [300e3, '5 minutos']].map(([ms, lbl]) => setTimeout(() => verifyAfterSave(lbl), ms));
     scanFolder();
     if (S.db && items.length) S.db.collection('log').add({ at: new Date().toISOString(), by: S.me || null, person: S.person ? S.person.name : null, summary: `${plur(items.length, 'alteração gravada', 'alterações gravadas')} em ${src.name}`, items: items.slice(-60) }).catch(() => {});
   } catch (e) {
     console.error(e); S.save.state = 'error';
     S.save.err = /NoModificationAllowed|InvalidState|locked|in use/i.test((e.name || '') + ' ' + (e.message || '')) ? 'Database ou Config está bloqueado (provavelmente aberto no Excel). Feche os dois arquivos e clique em Salvar agora.'
       : e.code === 'perm' ? 'Sem permissão de gravação. Clique em Salvar agora e permita o acesso.' : 'Falha ao gravar: ' + (e.message || e.name);
+    qlog('erro', S.save.err + (S.changes.length ? ` As ${plur(S.changes.length, 'alteração continua guardada', 'alterações continuam guardadas')} neste navegador.` : ''));
   }
   render();
   if (saveAgain) { saveAgain = false; saveNow(); }
@@ -1821,7 +1844,7 @@ function saveLabel() {
   if (s.state === 'error') return `<span class="chip bad" title="${esc(s.err)}">Não gravado</span>`;
   if (s.state === 'conflict') return '<span class="chip warn">Arquivo mudou por fora</span>';
   if (S.changes.length) return `<span class="badge">${plur(S.changes.length, 'alteração', 'alterações')} ${S.autosave ? 'a gravar' : S.changes.length === 1 ? 'não gravada' : 'não gravadas'}</span>`;
-  if (s.state === 'saved') return `<span class="chip good">Gravado às ${t}</span>`;
+  if (s.state === 'saved') return `<span class="chip good" title="Gravado no arquivo desta pasta. O OneDrive envia ao SharePoint em seguida; o app não vê esse envio.">Gravado no arquivo às ${t}</span>`;
   return '<span class="chip good">Sincronizado com o arquivo</span>';
 }
 function paintSave() { const el = document.getElementById('savestate'); if (el) el.innerHTML = saveLabel(); }
@@ -1851,9 +1874,138 @@ async function checkExternal() {
     await scanFolder();
   } catch (e) { console.warn(e); /* sem permissão no momento */ }
 }
-async function verifyAfterSave() { if (!S.src || S.save.state === 'saving') return; await checkExternal(); await diaryCheck({ now: true }); render(); }
+async function verifyAfterSave(lbl) {
+  if (!S.src || S.save.state === 'saving') return;
+  try { const f = await S.src.fh.getFile(); const same = f.lastModified === S.src.lastModified;
+    qlog(same ? 'ok' : 'aviso', same ? `Conferido ${lbl || ''} depois de gravar: ${S.src.name} continua igual ao que o app gravou` : `Conferido ${lbl || ''} depois de gravar: ${S.src.name} mudou (outra gravação ou sincronização). O app releu e comparou com o diário`);
+  } catch (e) {}
+  await checkExternal(); await diaryCheck({ now: true }); render();
+}
 window.addEventListener('focus', checkExternal);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkExternal(); });
+
+// ---------------- cache local (IndexedDB deste navegador) ----------------
+// 1) Pendências: cada alteração é guardada na hora, antes de ir para o arquivo. Se o navegador fechar ou a
+//    gravação não concluir, ao abrir de novo o app oferece recuperar (com a mesma mescla da gravação).
+// 2) Cópia do último Database/Config lido ou gravado: abre só para consulta quando a pasta não está disponível.
+// 3) Fila de gravação e cópia do Histórico (HIST_DAYS dias), que não se perdem ao fechar o app.
+// O app não vê o envio do OneDrive ao SharePoint: "gravado" é sempre "gravado no arquivo desta pasta".
+const pendPrefix = () => S.src ? `pend:${S.src.folder}/${S.src.name}:` : null;
+let journalT = null;
+function journalSoon() { clearTimeout(journalT); journalT = setTimeout(journal, 120); }
+async function journal() {
+  const pre = pendPrefix(); if (!pre) return; const k = pre + SESSION;
+  if (!S.changes.length) { await idb.del(k); S.pendAt = null; return; }
+  try {
+    await idb.set(k, { v: 1, at: new Date().toISOString(), by: myName() || '', device: deviceLabel(), session: SESSION, folder: S.src.folder, db: S.src.name, changes: S.changes.slice(-300), ops: opsOf(S.base || new Map(), itemsOf(S.m)) });
+    S.pendAt = new Date();
+  } catch (e) { console.warn('cache local', e); }
+}
+// abas abertas neste navegador: cada uma marca que está viva; uma aba viva ainda vai gravar as próprias pendências
+const aliveKey = s => 'sh-alive:' + s;
+function markAlive() { try { localStorage.setItem(aliveKey(SESSION), String(Date.now())); } catch (e) {} }
+setTimeout(() => { markAlive(); setInterval(markAlive, 15e3); }, 0); /* depois do script inteiro: SESSION é declarada mais abaixo */
+window.addEventListener('pagehide', () => { try { localStorage.removeItem(aliveKey(SESSION)); } catch (e) {} });
+const sessionAlive = s => { try { return Date.now() - (+localStorage.getItem(aliveKey(s)) || 0) < 90e3; } catch (e) { return false; } };
+async function pendList() {
+  const pre = pendPrefix(); if (!pre) return [];
+  const out = [];
+  for (const k of (await idb.keys()) || []) {
+    if (typeof k !== 'string' || !k.startsWith(pre) || k === pre + SESSION) continue;
+    const e = await idb.get(k); if (!e) continue;
+    if (Date.now() - Date.parse(e.at) > HIST_DAYS * 864e5) { idb.del(k); continue; }
+    if (sessionAlive(e.session)) continue;
+    out.push({ k, e });
+  }
+  return out.sort((a, b) => a.e.at < b.e.at ? 1 : a.e.at > b.e.at ? -1 : 0);
+}
+async function pendCheck(open = true) {
+  if (!S.src) return; S.pendOther = await pendList();
+  if (open && S.pendOther.length && !S.modal) { S.modal = { kind: 'pend', ...S.pendOther[0] }; renderOverlays(); }
+  if (S.view === 'historico') render();
+}
+async function pendRecover(md) {
+  if (!(S.lock && S.lock.mine)) {
+    const ok = await acquireLock(true);
+    if (!ok) { if (!S.modal || S.modal.kind !== 'lockName') toast('Para recuperar, é preciso estar editando. Clique em Editar e depois em Recuperar no Histórico.'); return; }
+  }
+  const e = md.e; const cur = itemsOf(S.m); const B = new Map(cur);
+  // base = o arquivo como estava quando as alterações foram feitas; a gravação mescla com o arquivo atual
+  for (const o of e.ops || []) { if (o.antes == null) B.delete(o.k); else B.set(o.k, { v: o.antes, s: stable(o.antes) }); }
+  applyItems(S.m, (e.ops || []).map(o => ({ k: o.k, mv: o.depois || undefined, tref: cur.get(o.k) && cur.get(o.k).ref, mref: null })));
+  S.base = B; S.src.lastModified = -1; // força a mescla com o arquivo na gravação
+  S.changes.push(...(e.changes || []).map(c => ({ desc: 'Recuperado do navegador: ' + c.desc, at: c.at })));
+  if (!(e.changes || []).length) S.changes.push({ desc: `Recuperado do navegador: ${plur((e.ops || []).length, 'item', 'itens')}`, at: e.at });
+  await idb.del(md.k); S.pendOther = (S.pendOther || []).filter(x => x.k !== md.k);
+  qlog('ok', `Recuperadas ${plur((e.changes || []).length || (e.ops || []).length, 'alteração guardada', 'alterações guardadas')} neste navegador em ${fmtWhen(e.at)}`);
+  S.ver++; journalSoon(); render(); await saveNow();
+}
+async function pendDiscard(md) {
+  await idb.del(md.k); S.pendOther = (S.pendOther || []).filter(x => x.k !== md.k);
+  qlog('aviso', `Descartadas ${plur((md.e.changes || []).length || (md.e.ops || []).length, 'alteração guardada', 'alterações guardadas')} neste navegador em ${fmtWhen(md.e.at)}`);
+  render();
+}
+const fmtWhen = iso => new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+// cópia do último arquivo lido ou gravado (só para consulta)
+async function saveSnap() {
+  const src = S.src; if (!src) return;
+  try {
+    const f = await src.fh.getFile(); const cf = src.cfh ? await src.cfh.getFile() : null;
+    await idb.set(SNAP_KEY, { at: new Date().toISOString(), folder: src.folder, db: src.name, cfg: src.cfgName || null, dbModified: f.lastModified, dbBytes: await f.arrayBuffer(), cfgBytes: cf ? await cf.arrayBuffer() : null });
+    S.snap = { at: new Date().toISOString(), folder: src.folder, db: src.name };
+  } catch (e) { console.warn('cópia local', e); }
+}
+async function openSnap() {
+  const s = await idb.get(SNAP_KEY); if (!s || !s.dbBytes) { toast('Não há cópia guardada neste navegador.'); return; }
+  S.busy = 'Abrindo a cópia guardada neste navegador…'; renderOverlays();
+  try {
+    const m = await C.load(s.dbBytes); if (s.cfgBytes) await C.loadConfig(m, s.cfgBytes);
+    S.m = m; S.base = itemsOf(m); S.src = null; S.lock = null; S.merge = null; S.changes = []; S.adj.draft = {}; S.f.year = ''; S.f.month = '';
+    S.cacheMode = { at: s.at, folder: s.folder, db: s.db, dbModified: s.dbModified }; S.fileName = s.db; S.view = 'dashboard'; S.hist = null; S.qlog = null; S.ver++;
+  } catch (e) { console.error(e); toast('Não consegui abrir a cópia: ' + (e.message || e.name)); }
+  S.busy = null; render();
+}
+// fila de gravação deste computador e cópia do Histórico
+const qKey = () => S.src ? `fila:${S.src.folder}/${S.src.name}` : S.cacheMode ? `fila:${S.cacheMode.folder}/${S.cacheMode.db}` : null;
+const histKey = () => S.src ? `hist:${S.src.folder}/${S.src.name}` : S.cacheMode ? `hist:${S.cacheMode.folder}/${S.cacheMode.db}` : null;
+let qChain = Promise.resolve();
+function qlog(kind, text, items) {
+  const k = qKey(); if (!k) return;
+  qChain = qChain.then(async () => {
+    const L = (await idb.get(k)) || []; const cut = Date.now() - HIST_DAYS * 864e5;
+    L.unshift({ at: new Date().toISOString(), kind, text, items: items || [], by: myName() || '', device: deviceLabel() });
+    const out = L.filter(x => Date.parse(x.at) >= cut).slice(0, 300); await idb.set(k, out);
+    if (qKey() === k) { S.qlog = out; S.qlogKey = k; if (S.view === 'historico') render(); }
+  }).catch(e => console.warn('fila', e));
+}
+async function loadQlog() { const k = qKey(); if (!k || S.qlogLoading) return; S.qlogLoading = true; S.qlog = (await idb.get(k)) || []; S.qlogKey = k; S.qlogLoading = false; if (S.view === 'historico') render(); }
+// indicador no cabeçalho: de onde vêm os dados na tela
+function srcChip() {
+  if (S.cacheMode) return `<span class="chip warn" title="Pasta Financeiro não conectada. Os dados são a cópia do ${esc(S.cacheMode.db)} guardada neste navegador em ${fmtWhen(S.cacheMode.at)}; podem estar desatualizados.">Fonte: cópia do navegador · só leitura · ${fmtWhen(S.cacheMode.at)}</span>`;
+  if (!S.src) return '';
+  const t = S.src.readAt ? S.src.readAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '';
+  if (S.changes.length) return `<button type="button" class="chip acc" data-act="go" data-v="historico" title="O que está na tela é o arquivo mais ${plur(S.changes.length, 'alteração ainda não gravada', 'alterações ainda não gravadas')}, guardadas neste navegador. Clique para ver a fila.">Fonte: arquivo + cache do navegador</button>`;
+  return `<span class="chip" title="Os dados na tela são os do ${esc(S.src.name)} desta pasta, lidos ou gravados às ${t}.">Fonte: arquivo · ${t}</span>`;
+}
+function queueSection() {
+  const L = S.qlog || []; const t = d => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const st = S.save || {}; const n = S.changes.length;
+  const now = S.cacheMode ? 'Cópia do navegador aberta só para consulta: nada é gravado.'
+    : st.state === 'saving' ? 'Gravando no arquivo agora.'
+    : st.state === 'conflict' ? `Esperando sua escolha: o mesmo item mudou no arquivo e aqui. <button class="btn sm" data-act="conflictOpen">Resolver</button>`
+    : st.state === 'error' ? `A última gravação não foi concluída: ${esc(st.err)}`
+    : n ? `${plur(n, 'alteração guardada', 'alterações guardadas')} neste navegador, ${S.autosave ? 'esperando a gravação automática' : 'esperando você clicar em Salvar agora'}.`
+    : `Nada na fila.${st.at ? ' Última gravação às ' + st.at.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '.' : ''}`;
+  const kindChip = k => k === 'ok' ? '<span class="chip good">Gravado</span>' : k === 'erro' ? '<span class="chip bad">Não gravado</span>' : k === 'espera' ? '<span class="chip warn">Esperando</span>' : '<span class="chip warn">Atenção</span>';
+  const other = S.pendOther || [];
+  return `<section class="card"><header><h2>Fila de gravação deste computador</h2></header>
+    <p style="margin:0 0 10px"><b>Agora:</b> ${now}</p>
+    ${other.map(x => `<div class="note warn" style="margin:0 0 10px">${plur((x.e.changes || []).length || (x.e.ops || []).length, 'alteração ficou guardada', 'alterações ficaram guardadas')} neste navegador em ${fmtWhen(x.e.at)}${x.e.by ? ` (${esc(x.e.by)})` : ''} sem chegar ao arquivo. <button class="btn sm" data-act="pendOpen" data-k="${esc(x.k)}">Ver e recuperar</button></div>`).join('')}
+    ${n ? `<div class="tbl-wrap"><table><thead><tr><th style="width:170px">Feita em</th><th>Alteração na fila</th></tr></thead><tbody>${S.changes.map(c => `<tr><td class="muted">${c.at ? t(c.at) : '—'}</td><td>${esc(c.desc)}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    ${L.length ? `<details${n ? '' : ' open'} style="margin-top:10px"><summary class="muted">${plur(L.length, 'evento', 'eventos')} nos últimos ${HIST_DAYS} dias</summary><div class="tbl-wrap tall"><table><thead><tr><th style="width:170px">Quando</th><th style="width:130px">Situação</th><th>Detalhe</th></tr></thead><tbody>
+      ${L.slice(0, 120).map(x => `<tr><td class="muted">${t(x.at)}</td><td>${kindChip(x.kind)}</td><td>${esc(x.text)}${(x.items || []).length ? `<details><summary class="muted">${plur(x.items.length, 'alteração', 'alterações')}</summary><ul style="margin:6px 0 0;padding-left:18px">${x.items.map(i => `<li>${esc(i)}</li>`).join('')}</ul></details>` : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}
+    <p class="muted" style="margin:10px 0 0">Gravado quer dizer gravado no arquivo da pasta neste computador. O envio ao SharePoint é feito pelo OneDrive, que o app não consegue acompanhar; por isso o app confere o arquivo de novo 1 e 5 minutos depois de cada gravação.</p></section>`;
+}
 
 
 // ---------------- proteção contra sobrescrita (Excel/OneDrive) ----------------
@@ -2009,8 +2161,8 @@ function finishMerge(r, chosen) {
   if (S.projId && idMap.has(S.projId)) S.projId = idMap.get(S.projId);
   const d = {}; for (const id in S.adj.draft) d[idMap.get(id) || id] = S.adj.draft[id]; S.adj.draft = d;
   S.m = r.T; S.base = r.TB; S.merge = null; if (S.save.state === 'conflict') S.save.state = S.changes.length ? 'pending' : 'idle';
-  S.src.lastModified = r.file.lm; S.src.size = r.file.size; if (r.file.clm != null) S.src.cfgLastModified = r.file.clm;
-  S.ver++;
+  S.src.lastModified = r.file.lm; S.src.size = r.file.size; if (r.file.clm != null) S.src.cfgLastModified = r.file.clm; S.src.readAt = new Date();
+  S.ver++; journalSoon();
 }
 // rótulos para as telas de conflito, diário e cópias
 function itemLabel(v) {
@@ -2107,19 +2259,30 @@ function driftRestore(drift) {
   touch(`Restaurado pelo diário: ${plur(drift.length, 'item', 'itens')} (${drift.slice(0, 3).map(d => itemLabel(d.op.depois || d.op.antes)).join('; ')}${drift.length > 3 ? '…' : ''})`);
 }
 async function loadHist() {
-  if (!S.src || S.histLoading) return; S.histLoading = true;
-  try { S.hist = await readDiary(S.src.dir, DIARY_DAYS); } catch (e) { S.hist = []; }
+  if (!(S.src || S.cacheMode) || S.histLoading) return; S.histLoading = true;
+  const k = histKey(); const cut = diaryStamp(new Date(Date.now() - HIST_DAYS * 864e5));
+  try {
+    const kept = ((await idb.get(k)) || []).filter(e => e.name && e.name.slice(0, 15) >= cut);
+    let list = kept;
+    if (S.src) { // junta o diário da pasta com a cópia do navegador (que guarda o que já foi visto, mesmo sem a pasta)
+      const fresh = await readDiary(S.src.dir, HIST_DAYS); const by = new Map(kept.map(e => [e.name, e])); for (const e of fresh) by.set(e.name, e);
+      list = [...by.values()]; await idb.set(k, list);
+    }
+    S.hist = list.sort((a, b) => a.at < b.at ? 1 : a.at > b.at ? -1 : 0);
+  } catch (e) { console.warn(e); S.hist = []; }
   S.histLoading = false; if (S.view === 'historico') render();
 }
 function viewHist() {
   const head = `<h1>Histórico de alterações</h1>`;
-  if (!S.src) return head + '<section class="card"><p class="muted" style="margin:0">Conecte a pasta Financeiro para ver o histórico.</p></section>';
-  if (!S.hist) { loadHist(); return head + '<section class="card"><p class="muted" style="margin:0">Lendo o diário de alterações…</p></section>'; }
-  const q = plain(S.hq.q || '');
+  if (!S.src && !S.cacheMode) return head + '<section class="card"><p class="muted" style="margin:0">Conecte a pasta Financeiro para ver o histórico.</p></section>';
+  if (!S.qlog || S.qlogKey !== qKey()) loadQlog();
+  const fila = queueSection();
+  if (!S.hist) { loadHist(); return head + fila + '<section class="card"><p class="muted" style="margin:0">Lendo o diário de alterações…</p></section>'; }
+  const q = plain(S.hq.q || ''); const fname = S.src ? S.src.name : S.cacheMode.db;
   const rows = S.hist.filter(e => !q || plain([e.by, e.device, ...(e.items || []), ...(e.ops || []).map(opText)].join(' ')).includes(q));
-  return `${head}
-  <div class="note">Cada gravação feita pelo app fica registrada em <code>Financeiro/${DIARY_DIR}</code> por ${DIARY_DAYS} dias, com quem gravou e o que mudou em cada item. O nome é o que cada pessoa escolheu no app. Para ver a conta Microsoft de quem gravou cada versão do arquivo, abra o <b>Histórico de versões</b> do ${esc(S.src.name)} no SharePoint.</div>
-  <section class="card"><header><h2>${plur(rows.length, 'gravação', 'gravações')}${q ? ' encontradas' : ` nos últimos ${DIARY_DAYS} dias`}</h2><span class="spacer"></span>
+  return `${head}${fila}
+  <div class="note">Cada gravação feita pelo app fica registrada em <code>Financeiro/${DIARY_DIR}</code>, com quem gravou e o que mudou em cada item. Esta tela mostra os últimos ${HIST_DAYS} dias e guarda uma cópia neste navegador, que continua aqui depois de fechar o app${S.cacheMode ? ' (agora você vê só essa cópia, porque a pasta não está conectada)' : ''}. O nome é o que cada pessoa escolheu no app. Para ver a conta Microsoft de quem gravou cada versão do arquivo, abra o <b>Histórico de versões</b> do ${esc(fname)} no SharePoint.</div>
+  <section class="card"><header><h2>${plur(rows.length, 'gravação', 'gravações')}${q ? ' encontradas' : ` nos últimos ${HIST_DAYS} dias`}</h2><span class="spacer"></span>
     <input type="search" data-bind="hq.q" placeholder="Buscar por pessoa, cliente, projeto, profissional…" value="${esc(S.hq.q)}" style="min-width:300px"><button class="btn sm" data-act="histRefresh">Atualizar</button></header>
     ${rows.length ? `<div class="tbl-wrap tall"><table><thead><tr><th style="width:150px">Quando</th><th style="width:200px">Quem</th><th>O que mudou</th></tr></thead><tbody>
     ${rows.slice(0, 400).map(e => `<tr><td class="muted">${new Date(e.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>

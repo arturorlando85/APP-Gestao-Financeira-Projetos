@@ -122,7 +122,7 @@ pre { font-family: var(--mono); font-size: 8pt; line-height: 1.6; background: va
     </div>
     <div class="meta">
       <b>PARA</b><span>Novas PODs: Operations, Business e Delivery Managers e Delivery Leaders</span>
-      <b>VERSÃO</b><span>1.7 · dezembro de 2026</span>
+      <b>VERSÃO</b><span>1.8 · dezembro de 2026</span>
       <b>PACOTE</b><span>Pasta Financeiro: app (HTML), Database.xlsx, Config.xlsx, este guia e LEIA-ME</span>
       <b>DA GESTÃO</b><span>Planilha DRP (ex.: DRP AIR BR V20260925.xlsx), sempre na versão mais atual</span>
     </div>
@@ -148,7 +148,7 @@ pre { font-family: var(--mono); font-size: 8pt; line-height: 1.6; background: va
     <tr><td class="k">Projetos</td><td>Cria clientes, projetos e contratos. Cada cliente novo ganha a sua aba de billing <code>BL_&lt;cliente&gt;</code>.</td></tr>
     <tr><td class="k">Time e alocação</td><td>Alocação mensal por profissional, com ratecard e custo sugeridos pelo DRP conforme o ano do mês.</td></tr>
     <tr><td class="k">Ajuste de horas</td><td>Ajuste mensal das horas provisionadas e executadas, com o motivo gravado na coluna Obs.</td></tr>
-    <tr><td class="k">Uso em equipe</td><td>Trava de edição (uma pessoa edita por vez), gravação automática que mescla item a item com a versão atual do arquivo, backups, histórico de alterações e avisos de versão antiga, cópia de conflito e Excel aberto.</td></tr>
+    <tr><td class="k">Uso em equipe</td><td>Trava de edição (uma pessoa edita por vez), gravação automática que mescla item a item com a versão atual do arquivo, backups, histórico de alterações, cache das alterações no navegador, fila de gravação e avisos de versão antiga, cópia de conflito e Excel aberto.</td></tr>
   </table>
   <h3>Quem faz o quê</h3>
   <div class="cards c4">
@@ -383,9 +383,9 @@ Margem bruta    = resultado ÷ valor líquido</pre>
 <section class="page"><div class="ptop"><span>Internal</span><span>Gestão Financeira de Projetos · Guia do time</span></div><div class="pfoot"><span class="pn"></span><span>Internal</span></div>
   <div class="shead"><span class="lbl">08 / Histórico e proteção</span><span class="rule"></span><img src="img/airr-logo-black.svg" alt="AI/R"></div>
   <h2>Cada gravação fica no diário, e o app avisa quando algo pode ter se perdido</h2>
-  <p class="lead">Toda gravação pelo app registra em <code>_safeharbor_diario/</code> quem gravou, em qual computador, quando e o antes e o depois de cada item. O diário é guardado por 90 dias e é a base dos avisos abaixo.</p>
+  <p class="lead">Toda gravação pelo app registra em <code>_safeharbor_diario/</code> quem gravou, em qual computador, quando e o antes e o depois de cada item. O diário fica 90 dias na pasta e é a base dos avisos abaixo.</p>
   <h3>Tela Histórico</h3>
-  <p>No menu lateral, <b>Histórico</b> lista as gravações da mais recente para a mais antiga, com o nome, o computador e as alterações de cada uma (ex.: "Alocação · Cliente A › Projeto X › Maria Souza · mar/2027: Horas Executadas 120 → 96"). Use a busca para achar um cliente, um projeto ou uma pessoa.</p>
+  <p>No menu lateral, <b>Histórico</b> lista as gravações da mais recente para a mais antiga, com o nome, o computador e as alterações de cada uma (ex.: "Alocação · Cliente A › Projeto X › Maria Souza · mar/2027: Horas Executadas 120 → 96"). Use a busca para achar um cliente, um projeto ou uma pessoa. A tela mostra os últimos 30 dias e guarda uma cópia neste navegador, que continua lá depois de fechar o app. No topo fica a fila de gravação deste computador (próxima página).</p>
   <h3>Avisos de proteção</h3>
   <table>
     <tr><th style="width:34%">Aviso</th><th>O que significa e o que fazer</th></tr>
@@ -396,6 +396,26 @@ Margem bruta    = resultado ÷ valor líquido</pre>
   </table>
   <div class="note"><span class="t">O nome não é login</span>O nome escolhido vai para a trava e para o diário, mas qualquer pessoa pode escolher outro. A conta Microsoft de quem gravou cada versão do arquivo fica no histórico de versões do SharePoint.</div>
   <div class="note dark"><span class="t">Feche o Excel antes de editar no app</span>Com o Database ou o Config abertos no Excel, o Windows pode bloquear o arquivo e o app não consegue gravar; e, ao salvar, o Excel grava por cima a versão que abriu.</div>
+</section>
+
+<!-- ============ 8c. NESTE NAVEGADOR ============ -->
+<section class="page"><div class="ptop"><span>Internal</span><span>Gestão Financeira de Projetos · Guia do time</span></div><div class="pfoot"><span class="pn"></span><span>Internal</span></div>
+  <div class="shead"><span class="lbl">08 / Cache e fila de gravação</span><span class="rule"></span><img src="img/airr-logo-black.svg" alt="AI/R"></div>
+  <h2>Cada alteração fica guardada no navegador até chegar ao arquivo</h2>
+  <p class="lead">Ao salvar um formulário, a alteração vai na hora para um cache deste navegador e só sai de lá quando a gravação no Database termina. Se o navegador fechar, travar ou a gravação não for concluída, nada se perde.</p>
+  <h3>Indicador no cabeçalho</h3>
+  <table>
+    <tr><th style="width:38%">O que aparece</th><th>Significado</th></tr>
+    <tr><td><b>Fonte: arquivo · 10:42</b></td><td>A tela mostra o Database da pasta, lido ou gravado às 10:42.</td></tr>
+    <tr><td><b>Fonte: arquivo + cache do navegador</b></td><td>A tela mostra o arquivo mais alterações suas ainda não gravadas, guardadas no navegador. Clique para ver a fila.</td></tr>
+    <tr><td><b>Gravado no arquivo às 10:45</b></td><td>Gravado no arquivo desta pasta. O envio ao SharePoint é feito pelo OneDrive, em seguida; o app não consegue ver esse envio.</td></tr>
+    <tr><td><b>Fonte: cópia do navegador · só leitura</b></td><td>A pasta não está conectada e você abriu a última cópia guardada. Serve só para consulta e pode estar desatualizada.</td></tr>
+  </table>
+  <h3>Fila de gravação deste computador</h3>
+  <p>No topo do <b>Histórico</b>: o que está acontecendo agora (gravando, esperando a gravação automática, esperando sua escolha na mescla ou erro), as alterações ainda na fila e os eventos dos últimos 30 dias (gravado, não gravado, esperando, conferido 1 e 5 minutos depois). A fila é deste computador: a de cada colega fica no navegador dele.</p>
+  <h3>Se alterações ficaram guardadas</h3>
+  <p>Ao abrir o app, aparece <b>Alterações guardadas neste navegador</b> com a lista. Clique em <b>Editar</b> se ainda não estiver editando e em <b>Recuperar e gravar</b>: o app aplica as alterações sobre a versão atual do arquivo com a mesma mescla da gravação. <b>Descartar essas alterações</b> apaga a lista sem mexer no arquivo. Se fechar o aviso, ele continua no Histórico, em <b>Ver e recuperar</b>.</p>
+  <div class="note dark"><span class="t">Pasta indisponível</span>Sem o OneDrive ou longe da pasta, a tela inicial oferece <b>Abrir a cópia (só leitura)</b>, com o último Database lido ou gravado neste navegador. Para editar, volte a abrir a pasta Financeiro. Em computador compartilhado, lembre que essa cópia fica no navegador; limpar os dados de navegação apaga a cópia, o cache e a fila.</div>
 </section>
 
 <!-- ============ 9. PROBLEMAS ============ -->
@@ -415,6 +435,7 @@ Margem bruta    = resultado ÷ valor líquido</pre>
     <tr><td>Margem de 2027 abaixo de 40% com ratecard do DRP</td><td>O R$/h da alocação não é o ratecard de 2027 (ex.: preço de 2026, sem CBS/IBS). Confira o valor no formulário de alocação.</td></tr>
     <tr><td>Aviso do DRP: impostos "não lidos"</td><td>A aba Parametro do DRP não tem a tabela ANO | IMPOSTOS. O app usa a aba Impostos do Config; avise a gestão.</td></tr>
     <tr><td>Ratecard não é sugerido</td><td>A combinação iStudio + papel + senioridade não existe no DRP. Informe à mão e avise a gestão.</td></tr>
+    <tr><td>O navegador fechou antes de gravar</td><td>Abra o app de novo na mesma máquina e no mesmo navegador: ele mostra as alterações guardadas. Clique em <b>Editar</b> e em <b>Recuperar e gravar</b>.</td></tr>
     <tr><td>Preciso desfazer uma gravação</td><td>Com o app e o Excel fechados, copie o backup de <code>_backups_safeharbor/</code> por cima do arquivo. Depois de 3 dias, use o histórico de versões do SharePoint.</td></tr>
   </table>
 </section>

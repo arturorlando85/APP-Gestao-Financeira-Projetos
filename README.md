@@ -14,6 +14,7 @@ Frontend para o controle financeiro dos projetos do Safe Harbor GPOD. O app lê 
 | **Ajuste de horas** | Ajuste mensal das horas executadas, agrupado por cliente › projeto › profissional, com motivo gravado na coluna Obs. |
 | **Uso em equipe** | Trava de edição (uma pessoa edita por vez, confirmada em até 20 s), gravação automática, backups com limpeza após 3 dias. Antes de gravar, o app **mescla item a item** com a versão atual do arquivo; só pede escolha quando o mesmo item mudou dos dois lados. |
 | **Histórico e proteção** | Diário de alterações por gravação (`_safeharbor_diario/`, 90 dias) com tela de Histórico; detecção de versão antiga gravada por cima (pelo diário), de cópias de conflito do OneDrive e do Excel aberto com a planilha; nome escolhido de uma lista (aba opcional **Editores** do Config). |
+| **Cache e fila** | Cada alteração vai na hora para um cache do navegador (IndexedDB) e só sai de lá quando a gravação termina; ao reabrir, o app oferece recuperar o que ficou. Indicador da fonte dos dados no cabeçalho, fila de gravação deste computador no Histórico (30 dias, guardado no navegador) e cópia do último arquivo para consulta só leitura quando a pasta não está disponível. |
 
 ## Como usar
 
@@ -81,5 +82,6 @@ Para usar o Chrome instalado no lugar do Chromium do Playwright, defina `CHROME_
 
 - Leitura e gravação na pasta usam a *File System Access API*: **Chrome ou Edge para computador**. Não funciona em Safari, Firefox ou celular.
 - A trava de edição depende da sincronização do OneDrive, que leva alguns segundos; por isso o app confere a trava por até 20 s e mescla item a item ao gravar.
+- O app não vê o envio do OneDrive ao SharePoint: "gravado" quer dizer gravado no arquivo da pasta local. O cache, a fila e a cópia do arquivo ficam no navegador de cada computador; limpar os dados de navegação apaga os três.
 - O nome escolhido no app vai para a trava e para o diário, mas não é autenticação. A conta Microsoft de quem gravou cada versão fica no histórico de versões do SharePoint.
 - Abrir o Database no Excel para editar continua desaconselhado: o app avisa quando detecta o Excel aberto neste computador e quando o arquivo volta para uma versão anterior.

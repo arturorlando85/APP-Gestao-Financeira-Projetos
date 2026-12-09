@@ -1,6 +1,6 @@
 # Contexto do projeto: Gestão Financeira de Projetos (Safe Harbor Financeiro)
 
-Documento de passagem para quem vai continuar o desenvolvimento, pessoa ou LLM. Ele descreve o estado do projeto em dezembro de 2026 (último commit: `e9ac63f`). Leia inteiro antes de mexer no código.
+Documento de passagem para quem vai continuar o desenvolvimento, pessoa ou LLM. Ele descreve o estado do projeto em dezembro de 2026 (último commit: ver `codigo/VERSAO.txt`). Leia inteiro antes de mexer no código.
 
 ## 1. O que é
 
@@ -58,6 +58,7 @@ O `README.md` do repositório está em parte desatualizado (por exemplo, a fórm
 | `_backups_safeharbor/` | Cópia do Database e do Config na 1ª gravação de cada sessão | cria; apaga os com mais de 3 dias |
 | `_safeharbor_diario/` | Diário de alterações: um JSON por gravação, com quem, computador, quando e o antes/depois de cada item | cria; apaga os com mais de 90 dias |
 | `_safeharbor_config/` | Cadastro compartilhado | cria e atualiza |
+| *(navegador)* IndexedDB `safeharbor-fs` | Pendências, cópia do último arquivo, fila e cópia do Histórico (veja a seção 6) | cria; apaga o que tem mais de 30 dias |
 
 ### Database.xlsx
 
@@ -160,6 +161,16 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 - **Sumiço total** (rotina anterior, ainda ativa): `lostItems` e o modal "A planilha foi sobrescrita e perdeu alterações do app" comparam a última gravação guardada no IndexedDB com o arquivo e oferecem **Recuperar**. O modal antigo `conflict` (Recarregar/Sobrescrever) não é mais aberto por nenhum caminho.
 - O Obs do Ajuste de horas ganhou o nome de quem aplicou: `[02/12 · Maria Souza]`.
 
+### Cache local, fila e cópia do arquivo (IndexedDB do navegador)
+
+- Banco `safeharbor-fs`, store `kv` (helper `idb`: `get`, `set`, `del`, `keys`). O app **não vê o envio do OneDrive ao SharePoint**: "gravado" é sempre "gravado no arquivo da pasta local". Ler o estado do SharePoint só seria possível pela Graph (plano de migração para Lists).
+- **Pendências** (`journal`, chamado por `touch`, por `finishMerge` e depois de gravar): chave `pend:<pasta>/<Database>:<SESSION>` com `changes` (descrições) e `ops` = `opsOf(S.base, itemsOf(S.m))`. Apagada quando não há mais alterações.
+- **Recuperação** (`pendCheck` ao abrir a pasta, modal `pend`, `pendRecover`): pega pendências de sessões que não estão vivas. Cada aba marca `sh-alive:<SESSION>` no `localStorage` a cada 15 s; acima de 90 s sem marcar, a sessão conta como fechada. Para recuperar, exige a trava, monta `S.base` com os valores `antes` das operações, aplica os `depois` em `S.m`, força `S.src.lastModified = -1` e chama `saveNow`, que mescla com o arquivo (conflito vai para o modal de mescla). `pendDiscard` apaga com confirmação. Pendências com mais de 30 dias são apagadas.
+- **Cópia do arquivo** (`saveSnap`, chave `snap:last`): bytes do Database e do Config depois de abrir e de cada gravação. `openSnap` abre em `S.cacheMode` (sem `S.src`): `lvl()` devolve `visit`, sem trava, sem DRP (impostos pela tabela por ano do Database). `leaveCache` volta à tela inicial.
+- **Fila** (`qlog`, chave `fila:<pasta>/<Database>`, 30 dias, até 300 eventos, gravações em série por `qChain`): `ok`, `erro`, `espera` (mescla) e `aviso` (conferência em que o arquivo mudou, pendência descartada). `verifyAfterSave(rótulo)` registra a conferência de 1 e 5 minutos. `queueSection()` desenha a fila no topo do Histórico.
+- **Histórico** (`loadHist`, chave `hist:<pasta>/<Database>`): junta o diário da pasta (`HIST_DAYS` = 30 dias) com a cópia do navegador, por nome de arquivo do diário, e regrava a cópia. Em `S.cacheMode` mostra só a cópia. A pasta continua guardando o diário por `DIARY_DAYS` = 90 dias (usado pelos avisos).
+- **Indicador** (`srcChip`, no cabeçalho): "Fonte: arquivo · hh:mm" (`S.src.readAt`), "Fonte: arquivo + cache do navegador" (há `S.changes`; clique abre o Histórico) ou "Fonte: cópia do navegador · só leitura".
+
 ## 7. Design e textos (Design System AI/R)
 
 - **Monocromático**: preto, branco e rampa de cinzas. Títulos leves (Inter Tight / Neue Haas), números e rótulos em **Roboto Mono**, formas retas com o **canto superior direito cortado** (`clip-path`), único ícone a seta ↗, rótulo "Internal".
@@ -195,6 +206,7 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 | Ações | objeto `A` (uma chave por `data-act`), `cloneAlloc`, `makeSheet` |
 | Pasta e gravação | `FS_OK`, `findPair`, `openFromFolder`, `loadDrp`, `applyDrp`, `drpReminder`, `scheduleSave`, `saveNow`, `checkExternal`, `verifyAfterSave`, `saveLabel` |
 | Mescla por item | `stable`, `itemsOf`, `applyItems`, `mergeWithFile`, `finishMerge`, `itemLabel`, `itemDiff`, `opText` |
+| Cache local e fila | `SNAP_KEY`, `HIST_DAYS`, `journal`, `journalSoon`, `pendList`, `pendCheck`, `pendRecover`, `pendDiscard`, `saveSnap`, `openSnap`, `qlog`, `loadQlog`, `srcChip`, `queueSection` |
 | Diário e Histórico | `DIARY_DIR`, `DIARY_DAYS`, `deviceId`, `deviceName`, `opsOf`, `writeDiary`, `readDiary`, `pruneDiary`, `diaryCheck`, `driftRestore`, `loadHist` |
 | Cópias e Excel aberto | `conflictCopies`, `excelOpenIn`, `scanFolder`, `copiesBanner`, `copyOpen`, `copyArchive` |
 | Proteção e backups | `fpKeys`, `lostItems`, `mergeLost`, `BACKUP_DAYS` |
@@ -242,5 +254,6 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 | dez/2026 | Diário de alterações (`_safeharbor_diario/`, 90 dias), tela Histórico e detecção de versão antiga gravada por cima, de cópias de conflito do OneDrive e do Excel aberto |
 | dez/2026 | Trava confirmada em até 20 s, com computador; nome escolhido de uma lista (aba Editores do Config); "Aplicar R$/h aos meses seguintes" na alocação |
 | dez/2026 | Guia do time v1.7, com as regras de gravação, o Histórico e os avisos de proteção |
+| dez/2026 | Cache local das alterações (recuperação ao reabrir), indicador da fonte dos dados, fila de gravação no Histórico, Histórico de 30 dias guardado no navegador e cópia só leitura do último arquivo. Status real do SharePoint e fila entre máquinas ficaram de fora: o navegador não vê a sincronização do OneDrive. Guia v1.8 |
 
 Pendências conhecidas, não pedidas ainda: custo de hora extra (premium), base de custo mista, contratos duplicados, lançamentos órfãos, mais validações nos formulários e separação de dados por cliente. Não testado em campo: a mescla e a trava com dois computadores reais no OneDrive (os testes usaram uma pasta simulada).
