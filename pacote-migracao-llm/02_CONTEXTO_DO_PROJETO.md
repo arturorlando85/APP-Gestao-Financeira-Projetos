@@ -21,7 +21,7 @@ Hoje o controle de acesso por papel está **desligado** (`peopleOn = () => false
 
 ```
 src/
-  template.html   Interface: HTML, CSS e JS das telas (~3.000 linhas)
+  template.html   Interface: HTML, CSS e JS das telas (~3.150 linhas)
   core.js         Motor da planilha: leitura e gravação de XLSX, fórmulas, cálculos, Config e DRP (~910 linhas)
 build.py          Build oficial (Python): monta dist/ a partir de src/
 tools/
@@ -225,6 +225,8 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 7. **Repositório público**: nunca versione planilhas reais, o DRP, backups ou capturas com dados reais. O `.gitignore` bloqueia `*.xlsx` (com exceção das duas planilhas vazias do pacote) e `*.png`.
 8. **Campo ou entidade nova precisa entrar na mescla.** A gravação só leva para o arquivo o que `itemsOf` enxerga e `applyItems` sabe aplicar. Colunas novas das abas BL_ e da aba 2. Propostas entram sozinhas; um atributo novo de projeto ou cliente (como foram `tipo` e `margemDrp`) precisa ser incluído nas duas funções, senão some na primeira gravação com mescla e não aparece no diário.
 9. **Mudar a chave de um item** (por exemplo, renomear cliente, projeto ou profissional) é, para a mescla e o diário, excluir um item e incluir outro. Isso é esperado; não tente "consertar" comparando nomes.
+10. **Código que roda ao carregar a página não pode usar uma `const` declarada mais abaixo** (erro de "temporal dead zone"). Ex.: `markAlive` usa `SESSION`, declarada depois; por isso roda num `setTimeout(…, 0)`. Funções declaradas com `function` podem ser chamadas antes; constantes não.
+11. **Chaves do cache local usam o nome da pasta e do Database** (`pend:`, `fila:`, `hist:`). Renomear a pasta Financeiro ou o arquivo faz o app começar um cache novo; o antigo fica no navegador até expirar (30 dias).
 
 ## 10. Como testar
 
