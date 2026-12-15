@@ -90,6 +90,11 @@ tr.tot td { font-weight: 700; border-top: 2px solid var(--line); }
 .welcome ul { margin: 0; padding-left: 18px; color: var(--ink-2); } .welcome li { margin: 4px 0; }
 .modal-bg { position: fixed; inset: 0; background: rgb(10 16 24 / .45); display: grid; place-items: center; z-index: 50; padding: 16px; }
 .modal { background: var(--surface); border-radius: 12px; width: min(760px, 100%); max-height: calc(100% - 32px); overflow: auto; border: 1px solid var(--line); box-shadow: 0 20px 50px rgb(0 0 0 / .25); }
+.modal.wide { width: min(1120px, 100%); }
+.drp-tab { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+.drp-tab table { width: 100%; border-collapse: collapse; font-size: 13px; } .drp-tab th { position: sticky; top: 0; background: var(--surface-2); text-align: left; }
+.drp-tab th, .drp-tab td { padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; } .drp-tab td input { width: 100%; min-width: 220px; }
+.drp-tab td.n input { min-width: 0; } .drp-avisos ul { margin: 6px 0 0; padding-left: 18px; } .drp-avisos li + li { margin-top: 4px; }
 .modal header { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 12px; position: sticky; top: 0; background: var(--surface); z-index: 1; }
 .modal .body { padding: 16px 20px; display: grid; gap: 14px; }
 .modal footer { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; justify-content: flex-end; position: sticky; bottom: 0; background: var(--surface); }
@@ -1052,6 +1057,7 @@ function modalHtml() {
     const p = md.id ? m.projects.find(x => x.id === md.id) : null;
     const allowed = m.clients.filter(c => canEditClient(c.name)).map(c => c.name).sort((a, b) => a.localeCompare(b));
     return wrap(p ? 'Editar projeto' : 'Novo projeto', `
+      ${!p ? '<div class="note row" style="justify-content:space-between;gap:12px"><span>Tem o DRP de venda da pré-venda? Ele preenche o projeto, o contrato e os profissionais.</span><button type="button" class="btn sm" data-act="drpPick">Importar DRP de venda</button></div>' : ''}
       <div class="fgrid">
         <label class="field">Cliente${p ? `<input value="${esc(p.client)}" disabled>` : `<select name="client" data-act-change="clientSel">${allowed.map(c => `<option${c === md.client ? ' selected' : ''}>${esc(c)}</option>`).join('')}${canAdmin() ? '<option value="__new"' + (md.client === '__new' ? ' selected' : '') + '>+ Novo cliente…</option>' : ''}</select>`}</label>
         ${!p ? `<label class="field" id="nc-wrap"${md.client === '__new' ? '' : ' hidden'}>Nome do novo cliente<input name="newClient"></label>` : ''}
@@ -1062,6 +1068,27 @@ function modalHtml() {
       ${m.hasFunding && p ? '<div class="note">Na planilha, a isenção vem do campo Funding dos contratos. Mudar aqui atualiza o Funding de todos os contratos deste projeto' + (p.noProposal ? ' e, como ele não tem contrato, cria um contrato com Funding = Sim.' : '.') + '</div>' : ''}
       ${!p ? `<label class="row" id="ns-wrap"${md.client === '__new' ? '' : ' hidden'}><input type="checkbox" name="createSheet" checked> Criar aba de billing (BL_) para o novo cliente a partir do BL_Template</label>` : ''}
       ${p ? '<div class="note">Renomear o projeto atualiza todas as alocações e contratos vinculados.</div>' : `<fieldset><legend>Contrato inicial (opcional${m.hasFunding ? '; obrigatório para projeto isento' : ''})</legend>${propFields({ 'Chance de Conversão': 'CONFIRMADO' }).replace(/<label class="field">Funding[\s\S]*?<\/label>/, '')}</fieldset>`}`);
+  }
+  if (md.kind === 'drpimp') {
+    const allowed = m.clients.filter(c => canEditClient(c.name)).map(c => c.name).sort((a, b) => a.localeCompare(b)); const A0 = md.ab;
+    const periodo = `${mLabel(A0.inicio)} a ${mLabel(A0.fim)}`;
+    const linhas = md.lines.map((l, i) => `<tr><td><input name="lp:${i}" value="${esc(l.prof)}" aria-label="Profissional"></td><td>${esc(l.ist || '—')}</td><td>${esc(l.papel)}<br><span class="muted">${esc(l.sen)}</span></td>
+      <td>${mLabel(l.mes)}</td><td class="n"><input name="lh:${i}" type="number" step="0.01" min="0" value="${l.horas}" aria-label="Horas de ${esc(l.prof)} em ${mLabel(l.mes)}" style="width:90px"></td><td class="n">${brl2(l.rate)}</td><td class="n">${brl2(l.custo)}</td></tr>`).join('');
+    return wrap('Importar DRP de venda', `
+      <div class="note">Arquivo <b>${esc(md.file)}</b>${A0.versao ? ' · DRP ' + esc(A0.versao) : ''} · ${esc(A0.modelo || 'modelo não informado')}${A0.gestao ? ' · gestão: ' + esc(A0.gestao) : ''} · ${periodo}. Confira e ajuste antes de criar. Nada é gravado até você clicar em <b>Criar projeto</b>.</div>
+      ${md.avisos.length ? `<div class="note drp-avisos"><b>Atenção</b><ul>${md.avisos.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>` : ''}
+      <div class="fgrid">
+        <label class="field">Cliente<select name="client" data-act-change="clientSel">${allowed.map(c => `<option${c === md.client ? ' selected' : ''}>${esc(c)}</option>`).join('')}${canAdmin() ? '<option value="__new"' + (md.client === '__new' ? ' selected' : '') + '>+ Novo cliente…</option>' : ''}</select></label>
+        <label class="field" id="nc-wrap"${md.client === '__new' ? '' : ' hidden'}>Nome do novo cliente<input name="newClient" value="${esc(md.newClient)}"></label>
+        <label class="field">Nome do projeto<input name="name" placeholder="o DRP não traz o nome do projeto"></label>
+        <label class="field">Tipo de projeto<select name="tipo">${TIPOS_PROJETO.map(t => `<option${md.tipo === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+        <label class="field">Margem DRP (%)<input name="margemDrp" type="number" step="0.1" min="-100" max="100" value="${md.margem != null ? +(md.margem * 100).toFixed(1) : ''}"></label>
+        <label class="field">${m.hasFunding ? 'Funding (isenta de impostos)' : 'Tributação'}<select name="trib"><option value="Tributado" selected>${m.hasFunding ? 'Não: tributado' : 'Tributado'}</option><option value="Isento">${m.hasFunding ? 'Sim: isento' : 'Isento'}</option></select></label></div>
+      <div class="note" id="ns-wrap"${md.client === '__new' ? '' : ' hidden'}>O novo cliente ganha uma aba de billing (BL_) criada a partir do BL_Template, onde ficam as alocações importadas.</div>
+      <fieldset><legend>Contrato</legend>${propFields(md.prop).replace(/<label class="field">Funding[\s\S]*?<\/label>/, '')}</fieldset>
+      <fieldset><legend>Profissionais e horas por mês (${plur(md.lines.length, 'linha', 'linhas')})</legend>
+        <div class="drp-tab"><table class="tbl"><thead><tr><th>Profissional</th><th>iStudio</th><th>Papel e senioridade</th><th>Mês</th><th class="n">Horas</th><th class="n">R$/h cobrado</th><th class="n">Custo/h</th></tr></thead><tbody>${linhas}</tbody></table></div>
+        <div class="note" id="drp-tot" style="margin-top:8px">${drpTotHtml(md)}</div></fieldset>`, 'Criar projeto').replace('class="modal"', 'class="modal wide"');
   }
   if (md.kind === 'prop') {
     const x = md.id ? m.proposals.find(q => q.id === md.id) : null;
@@ -1313,6 +1340,7 @@ const A = {
   closeBg: (el, e) => { if (e.target === el) A.close(); },
   tm: el => { S.teamMonth = el.dataset.m; render(); },
   newProject: () => { const first = S.m.clients.filter(c => canEditClient(c.name)).map(c => c.name).sort((a, b) => a.localeCompare(b))[0]; S.modal = { kind: 'project', client: S.f.client || first || (canAdmin() ? '__new' : undefined) }; renderOverlays(); },
+  drpPick: () => drpPickFile(),
   editProject: el => { S.modal = { kind: 'project', id: el.dataset.id }; renderOverlays(); },
   delProject: el => {
     const p = S.m.projects.find(x => x.id === el.dataset.id); const s = projSummary(p);
@@ -1398,6 +1426,86 @@ function makeSheet(c) {
   const tm = S.m.tables['tbl_Template']; const cols = tm ? tm.cols : [];
   S.m.blMeta[nm] = S.m.blMeta[nm] || { table: t, cols, colOf: {}, pending: true };
 }
+// ---------- importação do DRP de venda (Novo projeto) ----------
+const r2 = v => Math.round(v * 100) / 100;
+const weekdaysOf = iso => { const y = +iso.slice(0, 4), mo = +iso.slice(5, 7) - 1; let n = 0; for (let d = new Date(Date.UTC(y, mo, 1)); d.getUTCMonth() === mo; d.setUTCDate(d.getUTCDate() + 1)) if (d.getUTCDay() % 6) n++; return n; };
+// horas úteis do mês: aba Dias Uteis da Config; sem ela, dias de semana × 8
+const horasUteis = mes => { const w = S.m.workdays && S.m.workdays[+mes.slice(5, 7)]; return w && w.horas > 0 ? w.horas : weekdaysOf(mes) * 8; };
+function drpBuild(d, fileName) {
+  const A0 = d.abertura, m = S.m; const avisos = [];
+  const escopo = /^escopo/.test(norm(A0.modelo)), staff = /^staff/.test(norm(A0.modelo));
+  if (!escopo && !staff) avisos.push(`O modelo de medição do DRP é "${A0.modelo || 'vazio'}", que não existe no app. O projeto fica como Escopo Fechado e, como no próprio DRP, as horas das posições são tratadas como horas por mês.`);
+  if (A0.solicitacao && norm(A0.solicitacao) !== 'novo projeto') avisos.push(`O tipo de solicitação do DRP é "${A0.solicitacao}". A importação cria um projeto novo; confira se é isso mesmo.`);
+  const ini = A0.inicio.slice(0, 7) + '-01', fim = A0.fim.slice(0, 7) + '-01';
+  const meses = []; for (let c = ini; c <= fim && meses.length < 120; c = addMonth(c, 1)) meses.push(c);
+  if (!meses.length) throw new Error('na aba Abertura, o mês de fim é anterior ao de início');
+  if (d.pl && d.pl.meses && d.pl.meses !== meses.length) avisos.push(`A Abertura dá ${plur(meses.length, 'mês', 'meses')} (${mLabel(ini)} a ${mLabel(fim)}), mas o P&L do DRP conta ${plur(d.pl.meses, 'mês', 'meses')}. A importação usa os meses da Abertura.`);
+  const ists = [...new Set([...PERFIS().map(p => p.istudio), ...(m.lists.istudio || [])].filter(Boolean))];
+  const istOf = s => ists.find(x => istMatch(x, s)) || s || null;
+  const lines = []; let drpRec = 0, drpCusto = 0; const horasIst = {};
+  for (const Y of d.anos) {
+    let ms = meses.filter(x => +x.slice(0, 4) === Y.ano);
+    if (!ms.length) { ms = [Y.ano < +ini.slice(0, 4) ? ini : fim]; avisos.push(`A aba ${Y.aba} tem posições, mas o período da Abertura não tem meses em ${Y.ano}. As horas dessa aba foram postas em ${mLabel(ms[0])}.`); }
+    const fat = escopo ? 1 : ms.length; // fora do Escopo Fechado, os valores da aba são por mês
+    Y.posicoes.forEach((P, i) => {
+      const q = P.qtd > 0 ? P.qtd : 1; const n = Number.isInteger(q) ? q : 1;
+      const hBase = escopo ? P.horas : P.horas * q; // horas por trás da receita e do custo da linha do DRP
+      const rate = P.receita != null && hBase ? P.receita / hBase : (escopo ? P.rateProj : P.rateFinal) ?? P.rateFinal ?? P.rateProj;
+      const custo = P.custoTot != null && hBase ? P.custoTot / hBase : P.custoH;
+      drpRec += (P.receita != null ? P.receita : (rate || 0) * hBase) * fat; drpCusto += (P.custoTot != null ? P.custoTot : (custo || 0) * hBase) * fat;
+      const rotulo = `${P.perfil} ${P.senioridade}`.trim() + ` (${Y.aba}, posição ${P.idPos || i + 1})`;
+      if (rate == null) avisos.push(`${rotulo}: o DRP não tem valor hora; preencha na alocação depois.`);
+      if (custo == null) avisos.push(`${rotulo}: o DRP não tem custo hora; preencha na alocação depois.`);
+      let porMes;
+      if (escopo) {
+        const r = C.distribuirHoras(P.horas, ms.map(mes => ({ mes, cap: horasUteis(mes) * q }))); porMes = r.linhas;
+        if (r.sobra > 0) avisos.push(`${rotulo}: ${num(r.sobra)} h vendidas não cabem nas horas úteis de ${ms.length > 1 ? mLabel(ms[0]) + ' a ' + mLabel(ms[ms.length - 1]) : mLabel(ms[0])}${q !== 1 ? ' para ' + num(q) + ' profissionais' : ''}. Foram somadas em ${mLabel(ms[ms.length - 1])}.`);
+      } else {
+        porMes = ms.map(mes => ({ mes, horas: r2(P.horas * q) }));
+        const acima = ms.filter(mes => P.horas > horasUteis(mes)); if (acima.length) avisos.push(`${rotulo}: ${num(P.horas)} h por mês por profissional passam das horas úteis de ${acima.map(mLabel).join(', ')}. As horas foram mantidas como no DRP.`);
+      }
+      const ist = istOf(P.studio);
+      const obs = ['DRP de venda', P.frente && 'frente ' + P.frente, P.idPos && 'posição ' + P.idPos, P.tecnologia, P.entidade, P.descCliente && 'no cliente: ' + P.descCliente,
+        P.notas, !escopo && !staff && A0.modelo && 'modelo ' + A0.modelo, A0.filial && 'filial ' + A0.filial].filter(Boolean).join(' · ').slice(0, 250);
+      for (let k = 1; k <= n; k++) {
+        const prof = P.nome ? (n > 1 ? `${P.nome} ${k}` : P.nome) : `A contratar – ${P.perfil} ${P.senioridade} (posição ${P.idPos || i + 1}${n > 1 ? '.' + k : ''})`;
+        porMes.forEach(x => { if (!x.horas) return; const parte = k < n ? r2(x.horas / n) : r2(x.horas - r2(x.horas / n) * (n - 1));
+          if (parte > 0) lines.push({ prof, ist, papel: P.perfil, sen: P.senioridade, mes: x.mes, horas: parte, rate: rate == null ? null : r2(rate), custo: custo == null ? null : Math.round(custo * 10000) / 10000, obs }); });
+      }
+      horasIst[ist] = (horasIst[ist] || 0) + hBase * fat;
+    });
+  }
+  lines.sort((a, b) => a.mes.localeCompare(b.mes) || a.prof.localeCompare(b.prof));
+  // cliente: o do DRP, se existir e a pessoa puder editar; senão, novo (admin) ou o primeiro permitido
+  const allowed = m.clients.filter(c => canEditClient(c.name)).map(c => c.name).sort((a, b) => a.localeCompare(b));
+  const hit = m.clients.find(c => norm(c.name) === norm(A0.cliente)); let client = hit && allowed.includes(hit.name) ? hit.name : null, newClient = '';
+  if (!client) { if (canAdmin() && !hit) { client = '__new'; newClient = A0.cliente; } else { client = allowed[0]; avisos.push(hit ? `Você não tem permissão no cliente "${A0.cliente}" do DRP. Escolha o cliente abaixo.` : `O cliente "${A0.cliente}" do DRP não existe no app e só um administrador pode criá-lo. Escolha o cliente abaixo.`); } }
+  const pl = d.pl || {}; const margem = pl.lucro != null && pl.liquida ? pl.lucro / pl.liquida : null;
+  const istTop = Object.entries(horasIst).sort((a, b) => b[1] - a[1])[0];
+  return { kind: 'drpimp', file: fileName, ab: A0, tipo: escopo ? 'Escopo Fechado' : staff ? 'Staff Augmentation' : 'Escopo Fechado', margem, client, newClient, lines, avisos,
+    drp: { receita: r2(drpRec), custo: r2(drpCusto), plReceita: pl.receita ?? null, plCusto: pl.custo ?? null },
+    prop: { 'Proposta': '', 'iStudio': istTop ? ((m.lists.istudio || []).find(x => istMatch(x, istTop[0])) || null) : null, 'Chance de Conversão': 'CONFIRMADO', 'Valor Assinado': pl.receita != null ? r2(pl.receita) : r2(drpRec),
+      'Start Date': ini, 'End Date': new Date(Date.UTC(+fim.slice(0, 4), +fim.slice(5, 7), 0)).toISOString().slice(0, 10), 'Ano Fiscal': +ini.slice(0, 4) } };
+}
+function drpTotHtml(md) {
+  let rec = 0, cus = 0, h = 0; md.lines.forEach(l => { h += +l.horas || 0; rec += (+l.horas || 0) * (l.rate || 0); cus += (+l.horas || 0) * (l.custo || 0); });
+  const okR = Math.abs(rec - md.drp.receita) < 1, okC = Math.abs(cus - md.drp.custo) < 1;
+  const mark = ok => ok ? '<span class="chip good">✓ igual ao DRP</span>' : '<span class="chip warn">diferente do DRP</span>';
+  return `<b>Total da importação:</b> ${num(r2(h))} h · receita bruta ${brl2(rec)} ${mark(okR)} · custo ${brl2(cus)} ${mark(okC)}<br>
+    <span class="muted">No DRP: receita bruta ${brl2(md.drp.receita)}, custo ${brl2(md.drp.custo)}${md.drp.plReceita != null && Math.abs(md.drp.plReceita - md.drp.receita) >= 1 ? ` (o P&L do DRP mostra ${brl2(md.drp.plReceita)}, porque conta os meses de outro jeito)` : ''}. Receita líquida e margem no app usam os impostos da Config, que podem ser diferentes dos do DRP.</span>`;
+}
+async function drpPickFile() {
+  let inp = document.getElementById('drpimp-file');
+  if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsx,.xlsm'; inp.id = 'drpimp-file'; inp.hidden = true; document.body.appendChild(inp);
+    inp.addEventListener('change', async () => { const f = inp.files[0]; inp.value = ''; if (!f) return; await drpImportFile(f); }); }
+  inp.click();
+}
+async function drpImportFile(f) {
+  S.busy = 'Lendo o DRP…'; renderOverlays();
+  try { const d = await C.loadDrpVenda(await f.arrayBuffer()); S.modal = drpBuild(d, f.name); }
+  catch (e) { console.error(e); toast('Não foi possível importar o DRP: ' + (e.message || e)); }
+  finally { S.busy = null; renderOverlays(); }
+}
 
 // submit dos formulários
 function applyFunding(p, trib) {
@@ -1456,6 +1564,36 @@ async function submitModal(form) {
       if (o['Proposta'] || o['Valor Assinado'] || o['Start Date'] || (m.hasFunding && o.trib === 'Isento')) m.proposals.push({ id: C.nid('p'), client: clientName, fields: { ...pf, 'Cliente': clientName, 'Projeto': name, 'Proposta': pf['Proposta'] || `${clientName} - ${name}` }, orig: null, dirty: true });
       touch(`Projeto criado: ${clientName} · ${name} · ${metaTxt}`); S.projId = p.id; S.view = 'projeto';
     }
+  } else if (md.kind === 'drpimp') {
+    const name = String(o.name || '').trim(); if (!name) errs.push('Informe o nome do projeto: o DRP não traz esse nome.');
+    let clientName = o.client;
+    if (clientName === '__new') {
+      clientName = String(o.newClient || '').trim(); if (!clientName) errs.push('Informe o nome do novo cliente.');
+      else if (m.clients.some(c => norm(c.name) === norm(clientName))) errs.push('Esse cliente já existe; escolha-o na lista.');
+    } else if (!clientName || !canEditClient(clientName)) errs.push('Escolha um cliente em que você tenha permissão.');
+    if (clientName && m.projects.some(x => norm(x.client) === norm(clientName) && norm(x.name) === norm(name))) errs.push('Já existe um projeto com esse nome neste cliente.');
+    const mgTxt = String(o.margemDrp == null ? '' : o.margemDrp).trim().replace(',', '.'); const mgPct = mgTxt === '' ? null : +mgTxt;
+    if (mgTxt !== '' && (!isFinite(mgPct) || mgPct < -100 || mgPct > 100)) errs.push('Margem DRP: informe um percentual entre −100 e 100 (ex.: 32).');
+    md.lines.forEach((l, i) => { if (o['lp:' + i] != null) l.prof = String(o['lp:' + i]).trim(); if (o['lh:' + i] != null) l.horas = toNum(o['lh:' + i]); });
+    if (md.lines.some(l => !l.prof)) errs.push('Todas as linhas precisam do nome do profissional.');
+    if (md.lines.some(l => l.horas == null || l.horas < 0 || !isFinite(l.horas))) errs.push('As horas precisam ser um número igual ou maior que zero.');
+    dateErr(o);
+    if (errs.length) return showErrs(errs);
+    let c = m.clients.find(x => norm(x.name) === norm(clientName));
+    if (!c) { c = { id: C.nid('c'), name: clientName, sheet: null, table: null, status: 'Ativo', isNew: true }; m.clients.push(c); m.lists.clientes.push(clientName); }
+    if (!c.sheet) makeSheet(c);
+    const tipo = TIPOS_PROJETO.includes(o.tipo) ? o.tipo : null; const margemDrp = mgPct == null ? null : Math.round(mgPct * 100) / 10000;
+    const p = { id: C.nid('j'), client: c.name, name, trib: o.trib, tipo, margemDrp }; m.projects.push(p);
+    const pf = propFrom(o); if (m.hasFunding) pf['Funding'] = o.trib === 'Isento' ? 'Sim' : 'Não';
+    const propName = pf['Proposta'] || `${c.name} - ${name}`;
+    m.proposals.push({ id: C.nid('p'), client: c.name, fields: { ...pf, 'Cliente': c.name, 'Projeto': name, 'Proposta': propName }, orig: null, dirty: true });
+    const status = (m.lists.revenue || [])[0] || null; let n = 0;
+    md.lines.forEach(l => { if (!l.horas) return; n++;
+      m.allocations.push({ id: C.nid('a'), sheet: c.sheet, project: name, fields: { 'Profissional': l.prof, 'Papel': l.papel || null, 'Senioridade': l.sen || null, 'iStudio': l.ist || null, 'Vaga Intranet': null,
+        'Nome da Proposta': propName, 'Horas Provisionadas': l.horas, 'Horas Executadas': null, 'R$/H': l.rate, 'Custo Profissional': l.custo, 'Status da Receita': status, 'Obs': l.obs || null, 'Mês de Execução': l.mes },
+        mult: 1, costFormula: false, orig: null, dirty: true }); });
+    touch(`Projeto importado do DRP de venda: ${c.name} · ${name} · ${tipo || 'tipo não informado'}${margemDrp != null ? ' · Margem DRP ' + pct(margemDrp) : ''} · ${plur(n, 'alocação', 'alocações')} (${md.file})`);
+    S.projId = p.id; S.view = 'projeto'; S.teamMonth = 'all';
   } else if (md.kind === 'prop') {
     dateErr(o); if (errs.length) return showErrs(errs);
     const p = m.projects.find(q => q.id === md.pid);
@@ -3123,6 +3261,7 @@ document.addEventListener('change', e => {
   if (el.dataset.actChange === 'clientSel' && S.modal) { S.modal.client = el.value; const on = el.value === '__new'; ['nc-wrap', 'ns-wrap'].forEach(id => { const x = document.getElementById(id); if (x) x.hidden = !on; }); if (on) document.querySelector('[name=newClient]').focus(); }
 });
 document.addEventListener('input', e => {
+  if (S.modal && S.modal.kind === 'drpimp' && e.target.name && /^l[hp]:\d+$/.test(e.target.name)) { const l = S.modal.lines[+e.target.name.slice(3)]; if (e.target.name[1] === 'h') { l.horas = toNum(e.target.value); const t = document.getElementById('drp-tot'); if (t) t.innerHTML = drpTotHtml(S.modal); } else l.prof = e.target.value; return; }
   const el = e.target;
   if (el.dataset.adj === 'q') { S.adj.q = el.value; const pos = el.selectionStart; render(); const n = document.querySelector('[data-adj="q"]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
   if (el.matches && el.matches('[data-he],[data-hp],[data-days],[data-note]')) { adjInput(el); return; }

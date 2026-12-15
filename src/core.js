@@ -908,6 +908,85 @@
     return { sheet: sheetName, perfis, anos, istudios: uniq(perfis.map(p => p.istudio)), contratos: uniq(perfis.map(p => p.contrato)), impostos, impostosErro };
   }
 
-  const api = { load, loadConfig, loadDRP, exportConfig, exportXlsx, calcAlloc, projectOf, refreshTrib, taxRate, taxesFor, taxFactor, shiftFormula, norm, serialToISO, isoToSerial, BL_INPUT, BL_FIELDS, PROP_FIELDS, nid };
+  // ================= DRP de venda (somente leitura) =================
+  // Lê o DRP preenchido pela pré-venda para um projeto: aba Abertura (dados do projeto), abas "DRP <ano>"
+  // (uma linha por posição) e P&L (totais para conferência). As colunas são achadas pelo texto do cabeçalho.
+  async function loadDrpVenda(buf, JSZipLib) {
+    const JSZ = JSZipLib || root.JSZip;
+    const zip = await JSZ.loadAsync(buf);
+    const txt = p => zip.file(p) ? zip.file(p).async('string') : Promise.resolve(null);
+    const wb = await txt('xl/workbook.xml'); const rels = await txt('xl/_rels/workbook.xml.rels');
+    if (!wb || !rels) throw new Error('o arquivo não é uma planilha Excel válida');
+    const relMap = {}; rels.replace(/<Relationship\s([^>]*?)\/>/g, (x, a) => { relMap[attr(a, 'Id')] = attr(a, 'Target'); });
+    const sheets = [];
+    wb.replace(/<sheet\s([^>]*?)\/>/g, (x, a) => { const t = relMap[attr(a, 'r:id')]; if (t) sheets.push({ name: decodeXml(attr(a, 'name')), path: t.startsWith('/') ? t.slice(1) : 'xl/' + t }); });
+    const byName = re => sheets.find(s => re.test(plainTxt(s.name)));
+    const ab = byName(/^abertura$/); if (!ab) throw new Error('não encontrei a aba "Abertura": este arquivo não parece um DRP de venda');
+    const anos = sheets.map(s => ({ ...s, ano: (/^drp (\d{4})$/.exec(plainTxt(s.name)) || [])[1] })).filter(s => s.ano);
+    if (!anos.length) throw new Error('não encontrei abas "DRP <ano>" (ex.: DRP 2026)');
+    const sst = parseSST(await txt('xl/sharedStrings.xml'));
+    const num = v => (typeof v === 'number' && isFinite(v) ? v : null);
+    const str = v => (v == null ? '' : String(v).trim());
+    // valor ao lado de um rótulo (primeira célula preenchida à direita, na mesma linha)
+    const labelVal = (sh, re, maxR = 80) => {
+      for (let r = 1; r <= maxR; r++) { const row = sh.rows.get(r); if (!row) continue;
+        const cs = [...row.cells.entries()].sort((x, y) => x[0] - y[0]);
+        for (let i = 0; i < cs.length; i++) if (typeof cs[i][1].v === 'string' && re.test(plainTxt(cs[i][1].v)))
+          for (let j = i + 1; j < cs.length; j++) if (cs[j][1].v != null && cs[j][1].v !== '') return cs[j][1].v; }
+      return null;
+    };
+    const date = v => typeof v === 'number' ? serialToISO(v) : (isISO(str(v)) ? str(v) : null);
+    const as = parseSheet(await txt(ab.path), sst);
+    const abertura = {
+      versao: str(labelVal(as, /^versao do drp/)), solicitacao: str(labelVal(as, /^estrutura do projeto/)), cliente: str(labelVal(as, /^cliente$/)),
+      local: str(labelVal(as, /^localizacao do cliente/)), clienteNovo: str(labelVal(as, /^cliente novo ou da base/)), modelo: str(labelVal(as, /^modelo de medicao/)),
+      gestao: str(labelVal(as, /^qual sera o tipo de gestao/)), inicio: date(labelVal(as, /^mes e ano de inicio/)), fim: date(labelVal(as, /^mes e ano do fim/)),
+      meses: num(labelVal(as, /^qtde de meses/)), filial: str(labelVal(as, /^faturamento por qual filial/)),
+    };
+    if (!abertura.inicio || !abertura.fim) throw new Error('a aba Abertura não tem o mês de início e o mês de fim do projeto');
+    const COLS = { ano: /^ano$/, frente: /^identificacao da frente/, idPos: /^id posicao/, studio: /^studio/, perfil: /^perfil/, senioridade: /^senioridade/,
+      tecnologia: /^tecnologia/, contrato: /^tipo de contrato/, qtd: /^qtde total de profissionais/, horas: /^(escopo fechado|horas totais)/, nome: /^nome do profissional/,
+      entidade: /^entidade/, custoH: /^custo total \(hora\)/, custoTot: /^custo total$/, rateFinal: /^ratecard final/, rateProj: /^ratecard projeto/,
+      receita: /^receita bruta/, liquida: /^receita liquida/, lucro: /^lucro bruto/, descCliente: /^descricao do perfil no cliente/, notas: /^anotacoes/ };
+    const porAno = [];
+    for (const s of anos) {
+      const sh = parseSheet(await txt(s.path), sst); let hr = null;
+      for (let r = 1; r <= 20 && hr == null; r++) { const row = sh.rows.get(r); if (!row) continue;
+        let hasP = false, hasS = false; for (const x of row.cells.values()) if (typeof x.v === 'string') { const t = plainTxt(x.v); if (/^perfil/.test(t)) hasP = true; if (/^senioridade/.test(t)) hasS = true; }
+        if (hasP && hasS) hr = r; }
+      if (hr == null) throw new Error(`a aba "${s.name}" não tem o cabeçalho com Perfil e Senioridade`);
+      const col = {}; for (const [c, x] of sh.rows.get(hr).cells) if (typeof x.v === 'string') { const t = plainTxt(x.v); for (const k in COLS) if (col[k] == null && COLS[k].test(t)) col[k] = c; }
+      for (const k of ['perfil', 'senioridade', 'horas']) if (col[k] == null) throw new Error(`a aba "${s.name}" não tem a coluna ${k}`);
+      const g = (row, k) => { const x = col[k] != null && row ? row.cells.get(col[k]) : null; return x ? x.v : null; };
+      const tot = sh.rows.get(hr - 1);
+      const posicoes = []; const maxR = Math.max(...sh.rows.keys());
+      for (let r = hr + 1; r <= maxR; r++) { const row = sh.rows.get(r); if (!row) continue;
+        const perfil = str(g(row, 'perfil')), horas = num(g(row, 'horas'));
+        if (!perfil || !horas || horas <= 0) continue;
+        posicoes.push({ ano: +s.ano, row: r, frente: str(g(row, 'frente')), idPos: str(g(row, 'idPos')), studio: str(g(row, 'studio')), perfil, senioridade: str(g(row, 'senioridade')),
+          tecnologia: str(g(row, 'tecnologia')), contrato: str(g(row, 'contrato')), qtd: num(g(row, 'qtd')), horas, nome: str(g(row, 'nome')), entidade: str(g(row, 'entidade')),
+          custoH: num(g(row, 'custoH')), custoTot: num(g(row, 'custoTot')), rateFinal: num(g(row, 'rateFinal')), rateProj: num(g(row, 'rateProj')), receita: num(g(row, 'receita')),
+          descCliente: str(g(row, 'descCliente')), notas: str(g(row, 'notas')) });
+      }
+      if (posicoes.length) porAno.push({ ano: +s.ano, aba: s.name, posicoes, receita: num(g(tot, 'receita')), liquida: num(g(tot, 'liquida')), lucro: num(g(tot, 'lucro')), custo: num(g(tot, 'custoTot')) });
+    }
+    if (!porAno.length) throw new Error('as abas "DRP <ano>" não têm nenhuma posição com perfil e horas');
+    let pl = null; const pls = byName(/^p&l/);
+    if (pls) { const ps = parseSheet(await txt(pls.path), sst); const v = re => num(labelVal(ps, re));
+      pl = { receita: v(/^receita bruta/), liquida: v(/^receita liquida/), custo: v(/^custo total/), lucro: v(/^lucro bruto/), meses: v(/^qtdade de meses total/) };
+      if (pl.custo != null) pl.custo = Math.abs(pl.custo); }
+    return { abertura, anos: porAno, pl };
+  }
+  // Distribui as horas vendidas pelos meses: cada mês recebe até a sua capacidade, em ordem; a sobra vai para o último mês.
+  // meses: [{ mes, cap }] → [{ mes, horas }], sobra (horas acima da capacidade somadas no último mês)
+  function distribuirHoras(total, meses) {
+    const r2 = v => Math.round(v * 100) / 100; let resta = r2(total); const out = meses.map(x => ({ mes: x.mes, horas: 0 }));
+    if (!out.length) return { linhas: out, sobra: resta };
+    for (let i = 0; i < meses.length && resta > 0; i++) { const h = r2(Math.min(Math.max(meses[i].cap || 0, 0), resta)); out[i].horas = h; resta = r2(resta - h); }
+    const sobra = resta; if (sobra > 0) out[out.length - 1].horas = r2(out[out.length - 1].horas + sobra);
+    return { linhas: out, sobra };
+  }
+
+  const api = { load, loadConfig, loadDRP, loadDrpVenda, distribuirHoras,exportConfig, exportXlsx, calcAlloc, projectOf, refreshTrib, taxRate, taxesFor, taxFactor, shiftFormula, norm, serialToISO, isoToSerial, BL_INPUT, BL_FIELDS, PROP_FIELDS, nid };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SHCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

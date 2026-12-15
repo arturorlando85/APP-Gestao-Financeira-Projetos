@@ -122,7 +122,7 @@ pre { font-family: var(--mono); font-size: 8pt; line-height: 1.6; background: va
     </div>
     <div class="meta">
       <b>PARA</b><span>Novas PODs: Operations, Business e Delivery Managers e Delivery Leaders</span>
-      <b>VERSÃO</b><span>1.8 · dezembro de 2026</span>
+      <b>VERSÃO</b><span>1.9 · dezembro de 2026</span>
       <b>PACOTE</b><span>Pasta Financeiro: app (HTML), Database.xlsx, Config.xlsx, este guia e LEIA-ME</span>
       <b>DA GESTÃO</b><span>Planilha DRP (ex.: DRP AIR BR V20260925.xlsx), sempre na versão mais atual</span>
     </div>
@@ -231,6 +231,25 @@ pre { font-family: var(--mono); font-size: 8pt; line-height: 1.6; background: va
   <figure><img src="img/modal.png" alt="Formulário de novo projeto"><figcaption>Novo projeto com cliente novo e contrato inicial (dados fictícios)</figcaption></figure>
   <h3>Mais contratos para o mesmo projeto</h3>
   <p>Na página do projeto, use <b>+ Adicionar contrato</b>. Aditivos e renovações entram como novos contratos; o app soma o valor assinado e mostra o saldo.</p>
+</section>
+
+<!-- ============ 4b. IMPORTAR DRP DE VENDA ============ -->
+<section class="page"><div class="ptop"><span>Internal</span><span>Gestão Financeira de Projetos · Guia do time</span></div><div class="pfoot"><span class="pn"></span><span>Internal</span></div>
+  <div class="shead"><span class="lbl">04 / Importar o DRP de venda</span><span class="rule"></span><img src="img/airr-logo-black.svg" alt="AI/R"></div>
+  <h2>O DRP da pré-venda preenche o projeto, o contrato e o time de uma vez</h2>
+  <ol>
+    <li>Em <b>+ Novo projeto</b>, clique em <b>Importar DRP de venda</b> e escolha o arquivo que a pré-venda usou para precificar. Ele é lido no navegador e não é copiado para a pasta.</li>
+    <li>Confira a prévia. O cliente, o tipo, a Margem DRP, o contrato (valor, início e fim) e as linhas de cada profissional por mês já vêm preenchidos. O <b>nome do projeto</b> você digita: o DRP não traz esse campo.</li>
+    <li>Ajuste as horas ou os nomes, se quiser, e clique em <b>Criar projeto</b>. Até lá nada é gravado.</li>
+  </ol>
+  <figure><img src="img/drp-import.png" alt="Prévia da importação do DRP"><figcaption>Prévia da importação: avisos, linhas por mês e conferência com o DRP (valores fictícios)</figcaption></figure>
+  <h3>De onde vem cada valor</h3>
+  <ul>
+    <li><b>Abertura</b>: cliente, modelo de medição (vira o tipo do projeto), mês de início e mês de fim. <b>P&amp;L</b>: valor do contrato e Margem DRP.</li>
+    <li><b>Abas DRP 2026, DRP 2027…</b>: uma posição por linha. O R$/h cobrado e o custo/h saem da receita e do custo da própria linha, então a soma das alocações bate com o DRP; a caixa de conferência mostra ✓ quando bate.</li>
+    <li><b>Escopo Fechado</b>: as horas vendidas no ano preenchem os meses em ordem, cada um com as horas úteis da aba <b>Dias Uteis</b> da Config (× a quantidade de profissionais), até fechar o total. O que não couber é somado no último mês, com aviso. <b>Staff Augmentation</b>: as horas do DRP já são por mês e se repetem em cada mês.</li>
+    <li>Posição sem nome vira <i>A contratar – Perfil Senioridade (posição N)</i>. Frente, posição, entidade e filial vão para a coluna Obs.</li>
+  </ul>
 </section>
 
 <!-- ============ 5. ALOCAÇÃO ============ -->
@@ -430,6 +449,7 @@ Margem bruta    = resultado ÷ valor líquido</pre>
     <tr><th style="width:38%">Sintoma</th><th>Causa e solução</th></tr>
     <tr><td>Não aparece "Conectar pasta"</td><td>Navegador sem suporte. Use Chrome ou Edge para computador.</td></tr>
     <tr><td>Lista de iStudio vazia</td><td>O DRP não está na pasta ou não pôde ser lido (veja o aviso ao abrir). Salve a versão atual e reabra o app.</td></tr>
+    <tr><td>A importação do DRP de venda falha ou a conferência não bate</td><td>Use o DRP que a pré-venda preencheu (com a aba Abertura), aberto e salvo no Excel para que os valores calculados fiquem no arquivo. Se a conferência mostrar "diferente do DRP", veja se alguma hora foi editada na prévia.</td></tr>
     <tr><td>"Database ou Config está bloqueado"</td><td>Arquivo aberto no Excel (seu ou de um colega). Feche e tente de novo.</td></tr>
     <tr><td>"Fulano está editando", mas ele já saiu</td><td>A trava expira em 3 minutos. Clique em <b>Atualizar</b> e depois em <b>Editar</b>.</td></tr>
     <tr><td>Margem de 2027 abaixo de 40% com ratecard do DRP</td><td>O R$/h da alocação não é o ratecard de 2027 (ex.: preço de 2026, sem CBS/IBS). Confira o valor no formulário de alocação.</td></tr>

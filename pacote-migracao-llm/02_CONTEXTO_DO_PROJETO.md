@@ -74,7 +74,12 @@ Abas: Leia-me, Impostos (PIS, COFINS, INSS, ISSQN, OPEX), Perfis (só usada sem 
 
 - **Custo Referência**: Innovation Studio, Perfil, Senioridade e, por ano (2026 em diante), custo com overhead (*PC para Ratecard (com overhead)*), custo sem overhead e **Ratecard 40%**. Colunas lidas pelo nome.
 - **Parametro**: tabela ANO | IMPOSTOS | alíquota, com ISSQN, PIS/COFINS e INSS (por dentro) e, a partir de 2027, CBS e IBS (por fora).
-- Com mais de um DRP na pasta, o app usa o de versão mais recente (`Vaaaammdd` no nome). Toda vez que abre, mostra a versão em uso e lembra de mantê-la atualizada.
+### DRP de venda (importado no Novo projeto, não fica na pasta)
+
+- É o DRP que a pré-venda preenche para precificar um projeto (mesmo modelo de arquivo). loadDrpVenda (core.js) lê a aba **Abertura** (cliente, tipo de solicitação, modelo de medição, gestão, mês de início e de fim, filial), as abas **DRP <ano>** (cabeçalho com PERFIL e SENIORIDADE; uma posição por linha com horas > 0) e o **P&L** (receita bruta, líquida, custo, lucro, meses). As colunas são achadas pelo texto do cabeçalho. Abas Controle e Resumo SF são ignoradas.
+- drpBuild (template.html) monta a prévia: R$/h = receita da linha ÷ horas da linha e custo/h = custo total da linha ÷ horas da linha, para a soma das alocações bater com o DRP. **Escopo Fechado**: distribuirHoras preenche os meses do ano em ordem com as horas úteis da aba Dias Uteis da Config × quantidade, e a sobra vai para o último mês (aviso). Fora do Escopo Fechado, as horas da aba são por mês e se repetem em cada mês. Posição sem nome vira "A contratar – Perfil Senioridade (posição N)". Managed Squad, AMS e MSA viram Escopo Fechado, com o modelo na Obs.
+- O nome do projeto não existe no DRP: é digitado na prévia. Nada é gravado até **Criar projeto**, que cria cliente (se novo, com aba BL_), projeto, contrato e alocações e chama 	ouch.
+ (`Vaaaammdd` no nome). Toda vez que abre, mostra a versão em uso e lembra de mantê-la atualizada.
 
 ## 4. Modelo em memória
 
@@ -193,6 +198,7 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 | `exportXlsx(m)` | Grava o Database preservando o arquivo original: células, fórmulas, tabelas e a tabela de impostos por ano |
 | `loadConfig`, `exportConfig` | Lê e grava o Config (inclui Tipo de Projeto e Margem DRP) |
 | `loadDRP(buf)` | Lê Custo Referência e Parametro do DRP |
+| `loadDrpVenda(buf)`, `distribuirHoras(total, meses)` | Lê o DRP de venda (Abertura, DRP <ano>, P&L); distribui horas pela capacidade de cada mês, sobra no último |
 
 ### template.html (por seção, na ordem do arquivo)
 
@@ -204,6 +210,7 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 | Telas | `render`, `welcome`, `viewProjects`, `viewProject`, `viewHoras` (+ `adjRows`, `adjVisible`, `adjReplicate`, `adjInput`, `adjApply`), `viewExport`, `viewPerfis`, `viewHist` |
 | Formulários | `modalHtml` (inclui os modais `merge`, `drift`, `copy` e `lockName`), `propFields`, `rateFor`, `rateFwdRows`, `istSelect`, `papelField`, `senField`, `autoRate` |
 | Ações | objeto `A` (uma chave por `data-act`), `cloneAlloc`, `makeSheet` |
+| Importar DRP de venda | `horasUteis`, `drpBuild`, `drpTotHtml`, `drpPickFile`, `drpImportFile`; modal `drpimp` em `modalHtml` e `submitModal` |
 | Pasta e gravação | `FS_OK`, `findPair`, `openFromFolder`, `loadDrp`, `applyDrp`, `drpReminder`, `scheduleSave`, `saveNow`, `checkExternal`, `verifyAfterSave`, `saveLabel` |
 | Mescla por item | `stable`, `itemsOf`, `applyItems`, `mergeWithFile`, `finishMerge`, `itemLabel`, `itemDiff`, `opText` |
 | Cache local e fila | `SNAP_KEY`, `HIST_DAYS`, `journal`, `journalSoon`, `pendList`, `pendCheck`, `pendRecover`, `pendDiscard`, `saveSnap`, `openSnap`, `qlog`, `loadQlog`, `srcChip`, `queueSection` |
@@ -257,5 +264,6 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 | dez/2026 | Trava confirmada em até 20 s, com computador; nome escolhido de uma lista (aba Editores do Config); "Aplicar R$/h aos meses seguintes" na alocação |
 | dez/2026 | Guia do time v1.7, com as regras de gravação, o Histórico e os avisos de proteção |
 | dez/2026 | Cache local das alterações (recuperação ao reabrir), indicador da fonte dos dados, fila de gravação no Histórico, Histórico de 30 dias guardado no navegador e cópia só leitura do último arquivo. Status real do SharePoint e fila entre máquinas ficaram de fora: o navegador não vê a sincronização do OneDrive. Guia v1.8 |
+| dez/2026 | Importação do DRP de venda no Novo projeto: prévia editável, horas do Escopo Fechado pelas horas úteis da Config com sobra no último mês, conferência com receita e custo do DRP (Guia v1.9) |
 
 Pendências conhecidas, não pedidas ainda: custo de hora extra (premium), base de custo mista, contratos duplicados, lançamentos órfãos, mais validações nos formulários e separação de dados por cliente. Não testado em campo: a mescla e a trava com dois computadores reais no OneDrive (os testes usaram uma pasta simulada).

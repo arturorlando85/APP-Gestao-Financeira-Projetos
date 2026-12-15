@@ -33,5 +33,7 @@ O app cria nesta pasta, sozinho: _safeharbor.lock, _backups_safeharbor/, _safeha
 Não apague esses itens.
 
 Quando a gestão enviar uma nova versão do DRP, substitua o arquivo antigo nesta pasta.
+O DRP de venda de cada projeto (o da pré-venda) não fica nesta pasta: use o botão
+"Importar DRP de venda" em Projetos > + Novo projeto.
 Não renomeie abas, tabelas ou cabeçalhos das planilhas: o app os encontra pelo nome.
 Detalhes no guia em PDF.
