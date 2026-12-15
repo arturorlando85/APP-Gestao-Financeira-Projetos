@@ -21,8 +21,8 @@ Hoje o controle de acesso por papel está **desligado** (`peopleOn = () => false
 
 ```
 src/
-  template.html   Interface: HTML, CSS e JS das telas (~3.150 linhas)
-  core.js         Motor da planilha: leitura e gravação de XLSX, fórmulas, cálculos, Config e DRP (~910 linhas)
+  template.html   Interface: HTML, CSS e JS das telas (~3.300 linhas)
+  core.js         Motor da planilha: leitura e gravação de XLSX, fórmulas, cálculos, Config, DRP e DRP de venda (~990 linhas)
 build.py          Build oficial (Python): monta dist/ a partir de src/
 tools/
   build.ps1                   Build equivalente em PowerShell (máquinas sem Python/Node); também gera o HTML do pacote
@@ -234,6 +234,8 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 9. **Mudar a chave de um item** (por exemplo, renomear cliente, projeto ou profissional) é, para a mescla e o diário, excluir um item e incluir outro. Isso é esperado; não tente "consertar" comparando nomes.
 10. **Código que roda ao carregar a página não pode usar uma `const` declarada mais abaixo** (erro de "temporal dead zone"). Ex.: `markAlive` usa `SESSION`, declarada depois; por isso roda num `setTimeout(…, 0)`. Funções declaradas com `function` podem ser chamadas antes; constantes não.
 11. **Chaves do cache local usam o nome da pasta e do Database** (`pend:`, `fila:`, `hist:`). Renomear a pasta Financeiro ou o arquivo faz o app começar um cache novo; o antigo fica no navegador até expirar (30 dias).
+12. **Dois DRPs com o mesmo modelo de arquivo.** O da pasta (o mais recente) dá a tabela de perfis e os impostos; o de venda é de um projeto, entra só pelo botão Importar e não deve ser salvo na pasta. A importação lê os valores calculados que o Excel guarda no arquivo: um DRP salvo por uma ferramenta que não recalcula vem sem esses valores.
+13. **A Abertura do DRP e o P&L contam meses de jeitos diferentes** (fim "01/03" vale março inteiro na Abertura e quase nada no P&L). A importação usa a Abertura, avisa a diferença e confere a receita pelas abas por ano, não pelo P&L.
 
 ## 10. Como testar
 

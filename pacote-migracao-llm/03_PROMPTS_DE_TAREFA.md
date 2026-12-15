@@ -32,6 +32,7 @@ Revise as mudanças que fizemos nesta conversa procurando:
 4. quebra do visual AI/R nos temas claro e escuro;
 5. casos-limite: projeto sem contrato, projeto isento, mês sem alocação, planilha vazia, sem DRP na pasta.
 6. gravação: campo ou entidade nova que não entra em itemsOf/applyItems (some na mescla, no diário e no cache local de pendências).
+7. importação do DRP de venda: soma das alocações diferente da receita e do custo do DRP, horas do Escopo Fechado fora da regra das horas úteis (sobra no último mês), ou coluna achada por letra em vez do texto do cabeçalho.
 Liste só problemas reais, do mais grave ao menos grave, com o trecho e a correção.
 ```
 
