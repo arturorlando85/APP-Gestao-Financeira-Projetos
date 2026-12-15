@@ -349,7 +349,7 @@
     return {
       people, accName, taxYears, taxYearsCol,
       zip, sheets, tables, sst, parsedCache: parsed, cfgName, propName, lists, taxes, workdays, cfgClients, orphanKeys,
-      clients, projects, proposals, allocations, blMeta, propTable: pt.name, fileName: null, buf: keepBuf, hasFunding,
+      clients, projects, proposals, allocations, blMeta, propTable: pt.name, fileName: null, buf: keepBuf, hasFunding, saveId: readSaveId(await txt('docProps/custom.xml')),
     };
   }
 
@@ -391,6 +391,38 @@
     const imp = tx.PIS + tx.COFINS + tx.INSS + tx.ISSQN + tx.fora;
     const liq = bruto - imp; const custoTot = custo * he; const res = liq - custoTot;
     return { bruto, imp, liq, custoTot, res, mb: liq ? res / liq : 0, tx, taxAno: t.ano, taxPorAno: t.porAno };
+  }
+
+  // ---------- marca da gravação (propriedade personalizada do arquivo, que o Excel preserva) ----------
+  // Cada gravação do app põe um código em docProps/custom.xml; o mesmo código vai no diário. Assim dá para saber
+  // de qual gravação veio o arquivo que está na pasta, sem depender da ordem em que o OneDrive sincroniza.
+  const SAVE_PROP = 'SafeHarborGravacao';
+  function readSaveId(xml) {
+    if (!xml) return null;
+    const m = new RegExp('<property\\s[^>]*name="' + SAVE_PROP + '"[^>]*>\\s*<vt:lpwstr>([^<]*)</vt:lpwstr>').exec(xml);
+    return m ? decodeXml(m[1]) : null;
+  }
+  async function writeSaveId(zip, id) {
+    const txt = p => zip.file(p) ? zip.file(p).async('string') : Promise.resolve(null);
+    const NS = 'http://schemas.openxmlformats.org/officeDocument/2006/custom-properties';
+    const FMTID = '{D5CDD505-2E9C-101B-9397-08002B2CF9AE}';
+    const prop = pid => `<property fmtid="${FMTID}" pid="${pid}" name="${SAVE_PROP}"><vt:lpwstr>${encXml(id)}</vt:lpwstr></property>`;
+    let xml = await txt('docProps/custom.xml');
+    if (xml) {
+      const re = new RegExp('<property\\s[^>]*name="' + SAVE_PROP + '"[^>]*>[\\s\\S]*?</property>');
+      if (re.test(xml)) xml = xml.replace(re, m => prop((/pid="(\d+)"/.exec(m) || [])[1] || 2));
+      else { const pids = [...xml.matchAll(/pid="(\d+)"/g)].map(x => +x[1]); xml = xml.replace('</Properties>', prop(Math.max(1, ...pids) + 1) + '</Properties>'); }
+      zip.file('docProps/custom.xml', xml); return;
+    }
+    zip.file('docProps/custom.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="${NS}" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">${prop(2)}</Properties>`);
+    let rels = await txt('_rels/.rels');
+    if (rels && !/docProps\/custom\.xml/.test(rels)) {
+      const ids = [...rels.matchAll(/Id="rId(\d+)"/g)].map(x => +x[1]);
+      rels = rels.replace('</Relationships>', `<Relationship Id="rId${Math.max(0, ...ids) + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/></Relationships>`);
+      zip.file('_rels/.rels', rels);
+    }
+    let ct = await txt('[Content_Types].xml');
+    if (ct && !/\/docProps\/custom\.xml/.test(ct)) zip.file('[Content_Types].xml', ct.replace('</Types>', '<Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/></Types>'));
   }
 
   // ---------- exportação ----------
@@ -695,6 +727,7 @@
         zip.file('xl/workbook.xml', wbX); zip.file('xl/_rels/workbook.xml.rels', relX); zip.file('[Content_Types].xml', ctX);
       }
     }
+    if (m.saveId) await writeSaveId(zip, m.saveId);
     return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
   }
 
@@ -987,6 +1020,6 @@
     return { linhas: out, sobra };
   }
 
-  const api = { load, loadConfig, loadDRP, loadDrpVenda, distribuirHoras,exportConfig, exportXlsx, calcAlloc, projectOf, refreshTrib, taxRate, taxesFor, taxFactor, shiftFormula, norm, serialToISO, isoToSerial, BL_INPUT, BL_FIELDS, PROP_FIELDS, nid };
+  const api = { load, loadConfig, loadDRP, loadDrpVenda, distribuirHoras, readSaveId, exportConfig, exportXlsx, calcAlloc, projectOf, refreshTrib, taxRate, taxesFor, taxFactor, shiftFormula, norm, serialToISO, isoToSerial, BL_INPUT, BL_FIELDS, PROP_FIELDS, nid };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SHCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

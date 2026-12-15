@@ -159,11 +159,12 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 
 ### Diário e proteção
 
-- **Diário** (`writeDiary`): a cada gravação, um JSON em `_safeharbor_diario/` com nome `aaaammdd_hhmmss_<nome>_<sessão>_<ms>.json` (com sufixo `-2`, `-3` se já existir), contendo quem, computador, quando, `dbModified` (data do arquivo depois da gravação) e as operações (`k` = chave do item, `op` add/upd/del, `antes`, `depois`). `pruneDiary` apaga os com mais de 90 dias. A tela **Histórico** (`viewHist`, menu lateral) lista as gravações com busca (`S.hq.q`).
-- **Versão antiga gravada por cima** (`diaryCheck`): para cada item do diário, pega a última operação gravada até a data do arquivo (+2 s); se o valor atual do item é igual ao `antes` dela, o item "voltou". O modal **O arquivo voltou para uma versão anterior** deixa restaurar os marcados (`driftRestore`); os desmarcados vão para `sh-diary-ack` e não são perguntados de novo. A checagem espera o arquivo ter 3 min (sincronização) e não roda com modal aberto, alteração pendente ou gravação em curso.
+- **Diário** (`writeDiary`): a cada gravação, um JSON em `_safeharbor_diario/` com nome `aaaammdd_hhmmss_<nome>_<sessão>_<ms>.json` (com sufixo `-2`, `-3` se já existir), contendo quem, computador, quando, `saveId` (marca desta gravação), `base` (marca do arquivo de onde ela partiu) e as operações (`k` = chave do item, `op` add/upd/del, `antes`, `depois`). Registros antigos (v1) tinham `dbModified` no lugar das marcas e são ignorados pela conferência. `pruneDiary` apaga os com mais de 90 dias. A tela **Histórico** (`viewHist`, menu lateral) lista as gravações com busca (`S.hq.q`) e esconde as que não tiveram alteração.
+- **Marca da gravação** (`saveId`): `saveNow` gera a marca, grava **primeiro o diário** e depois o Database com a marca na propriedade personalizada `SafeHarborGravacao` de `docProps/custom.xml` (`writeSaveId`/`readSaveId` no core.js; o Excel preserva essa propriedade). `C.load` devolve `m.saveId`. Se o Database não chegar a ser gravado, o registro do diário é apagado (`removeDiary`) e a marca volta.
+- **Versão antiga gravada por cima** (`diaryCheck`, só informativo): parte da marca que está no arquivo e segue a corrente `base → saveId` do diário. As gravações que descendem dessa marca deveriam estar no arquivo; se algum item delas não tem o valor `depois`, abre o modal **O arquivo pode ser de uma versão anterior**, com botão único **Entendi** (os itens vão para `sh-diary-ack`). O app não restaura nada. Gravações de outras sessões só contam depois de `DRIFT_MIN` (15 min), tempo para o Database delas sincronizar. Sem marca no arquivo, ou sem o registro dela no diário (ainda sincronizando), não confere. Não usa o horário dos computadores para ordenar.
 - **Cópias de conflito do OneDrive** (`conflictCopies`: nomes que começam com `<nome>-` ou `<nome> (`): faixa com **Comparar e incorporar** (comparação de 2 vias com o arquivo principal, "Trazer marcados") e **Arquivar a cópia** (move para `_backups_safeharbor/`). Cópias do Config só são mostradas.
 - **Excel aberto** (`excelOpenIn`): o arquivo `~$<nome>` na pasta indica o Excel aberto **neste computador**; o app mostra um aviso.
-- **Sumiço total** (rotina anterior, ainda ativa): `lostItems` e o modal "A planilha foi sobrescrita e perdeu alterações do app" comparam a última gravação guardada no IndexedDB com o arquivo e oferecem **Recuperar**. O modal antigo `conflict` (Recarregar/Sobrescrever) não é mais aberto por nenhum caminho.
+- **Sumiço total**: o modal "A planilha foi sobrescrita e perdeu alterações do app" (`lostItems`, `checkStoredSave`, Recuperar) foi **removido** em dez/2026, porque dava alarme falso quando o Database de outra pessoa chegava pela sincronização. O modal antigo `conflict` (Recarregar/Sobrescrever) não é mais aberto por nenhum caminho.
 - O Obs do Ajuste de horas ganhou o nome de quem aplicou: `[02/12 · Maria Souza]`.
 
 ### Cache local, fila e cópia do arquivo (IndexedDB do navegador)
@@ -214,9 +215,9 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 | Pasta e gravação | `FS_OK`, `findPair`, `openFromFolder`, `loadDrp`, `applyDrp`, `drpReminder`, `scheduleSave`, `saveNow`, `checkExternal`, `verifyAfterSave`, `saveLabel` |
 | Mescla por item | `stable`, `itemsOf`, `applyItems`, `mergeWithFile`, `finishMerge`, `itemLabel`, `itemDiff`, `opText` |
 | Cache local e fila | `SNAP_KEY`, `HIST_DAYS`, `journal`, `journalSoon`, `pendList`, `pendCheck`, `pendRecover`, `pendDiscard`, `saveSnap`, `openSnap`, `qlog`, `loadQlog`, `srcChip`, `queueSection` |
-| Diário e Histórico | `DIARY_DIR`, `DIARY_DAYS`, `deviceId`, `deviceName`, `opsOf`, `writeDiary`, `readDiary`, `pruneDiary`, `diaryCheck`, `driftRestore`, `loadHist` |
+| Diário e Histórico | `DIARY_DIR`, `DIARY_DAYS`, `deviceId`, `deviceName`, `opsOf`, `writeDiary`, `readDiary`, `pruneDiary`, `removeDiary`, `diaryCheck`, `DRIFT_MIN`, `loadHist`; no core.js `readSaveId`, `writeSaveId` |
 | Cópias e Excel aberto | `conflictCopies`, `excelOpenIn`, `scanFolder`, `copiesBanner`, `copyOpen`, `copyArchive` |
-| Proteção e backups | `fpKeys`, `lostItems`, `mergeLost`, `BACKUP_DAYS` |
+| Backups | `BACKUP_DAYS`, `pruneBackups` |
 | Trava e nome | `LOCK_FILE`, `LOCK_CONFIRM`, `acquireLock`, `releaseLock`, `setLockState`, `lockBanner`, `knownNames`, `openNameModal` |
 | Dashboard | `METRICS`, `DIMS`, `facts`, `agg`, `dashCtx`, `WT`, `CATALOG`, `defaultBoards`, `sanitizeDash`, widgets `wKpi`…`wQuarter`, `viewDash`, `dashModal` |
 | Eventos | listeners de `click`, `input`, `change`, `keydown` no fim do arquivo |
@@ -236,6 +237,7 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 11. **Chaves do cache local usam o nome da pasta e do Database** (`pend:`, `fila:`, `hist:`). Renomear a pasta Financeiro ou o arquivo faz o app começar um cache novo; o antigo fica no navegador até expirar (30 dias).
 12. **Dois DRPs com o mesmo modelo de arquivo.** O da pasta (o mais recente) dá a tabela de perfis e os impostos; o de venda é de um projeto, entra só pelo botão Importar e não deve ser salvo na pasta. A importação lê os valores calculados que o Excel guarda no arquivo: um DRP salvo por uma ferramenta que não recalcula vem sem esses valores.
 13. **A Abertura do DRP e o P&L contam meses de jeitos diferentes** (fim "01/03" vale março inteiro na Abertura e quase nada no P&L). A importação usa a Abertura, avisa a diferença e confere a receita pelas abas por ano, não pelo P&L.
+14. **O OneDrive não sincroniza na ordem em que o app grava.** O Database de uma pessoa pode chegar às outras máquinas antes do diário dela (ou o contrário). Qualquer conferência entre diário e Database tem que esperar as duas pontas (por isso a marca `saveId`/`base`); comparar por data do arquivo deu alarme falso de "versão anterior" e o botão Restaurar desfazia edições legítimas.
 
 ## 10. Como testar
 
@@ -267,5 +269,6 @@ Ao editar uma alocação que tem meses seguintes (mesmo profissional, mesma aba 
 | dez/2026 | Guia do time v1.7, com as regras de gravação, o Histórico e os avisos de proteção |
 | dez/2026 | Cache local das alterações (recuperação ao reabrir), indicador da fonte dos dados, fila de gravação no Histórico, Histórico de 30 dias guardado no navegador e cópia só leitura do último arquivo. Status real do SharePoint e fila entre máquinas ficaram de fora: o navegador não vê a sincronização do OneDrive. Guia v1.8 |
 | dez/2026 | Importação do DRP de venda no Novo projeto: prévia editável, horas do Escopo Fechado pelas horas úteis da Config com sobra no último mês, conferência com receita e custo do DRP (Guia v1.9) |
+| dez/2026 | Marca da gravação no Database e no diário (diário gravado antes); aviso de versão anterior só informativo, sem Restaurar; aviso "A planilha foi sobrescrita" removido; guia v1.10 |
 
 Pendências conhecidas, não pedidas ainda: custo de hora extra (premium), base de custo mista, contratos duplicados, lançamentos órfãos, mais validações nos formulários e separação de dados por cliente. Não testado em campo: a mescla e a trava com dois computadores reais no OneDrive (os testes usaram uma pasta simulada).
